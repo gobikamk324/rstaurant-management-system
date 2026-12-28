@@ -1,0 +1,8 @@
+.photo {
+  overflow: hidden;
+}
+
+.photo img {
+  display: block;
+  object-fit: contain;
+}
