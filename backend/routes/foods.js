@@ -1,9 +1,13 @@
+
 const express = require('express');
 const router = express.Router();
 const Food = require('../models/Food');
 const upload = require('../middleware/upload');
 const fs = require('fs');
 const path = require('path');
+const { requireAuth } = require('../middleware/auth');
+
+router.use(requireAuth);
 
 const uploadFoodImage = (req, res, next) => {
   upload.single('image')(req, res, (error) => {

@@ -1,0 +1,66 @@
+.customers-page {
+  display: grid;
+  gap: 20px;
+}
+
+.customer-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.detail-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 10px 26px rgba(31, 27, 46, 0.04);
+}
+
+.detail-card h4,
+.detail-card-head h4 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.detail-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.detail-card-head small {
+  color: var(--muted);
+}
+
+.detail-list,
+.fav-list {
+  display: grid;
+  gap: 10px;
+}
+
+.detail-list > div,
+.fav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--lavender);
+  font-size: 14px;
+}
+
+.detail-list span,
+.fav-row span {
+  color: var(--muted);
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover td {
+  background: var(--lavender);
+}

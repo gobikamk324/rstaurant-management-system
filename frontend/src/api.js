@@ -2,12 +2,16 @@ import axios from 'axios';
 
 const root = (
   import.meta.env.VITE_API_URL ||
-  'https://restaurant-management-system-zwvh.onrender.com'
+  'http://localhost:5001/api'
 ).replace(/\/+$/, '');
 
-export const imageUrl = (p) =>
-  p ? root.replace(/\/api$/, '') + p : '';
+export const imageUrl = (path) =>
+  path ? root.replace(/\/api$/, '') + path : '';
 
-export default axios.create({
-  baseURL: root
+const api = axios.create({
+  baseURL: root,
+  withCredentials: true,
+  headers: { Accept: 'application/json' }
 });
+
+export default api;

@@ -1,0 +1,337 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import api from './api';
+import './orders.css';
+
+export default function Orders({ restaurants = [], foods = [], onViewOrder, onNotify }) {
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [summary, setSummary] = useState({ total: 0, pending: 0, preparing: 0, completed: 0, cancelled: 0 });
+  const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
+
+  // Create order drawer/modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [customerId, setCustomerId] = useState('');
+  const [restaurantId, setRestaurantId] = useState('');
+  const [selectedItems, setSelectedItems] = useState({});
+  const [taxRate, setTaxRate] = useState(5);
+  const [additionalCharges, setAdditionalCharges] = useState(0);
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const [ordRes, cusRes] = await Promise.all([api.get('/orders'), api.get('/customers')]);
+      setOrders(ordRes.data.orders || []);
+      setSummary(ordRes.data.summary || summary);
+      setCustomers(cusRes.data.customers || []);
+    } catch {
+      onNotify?.('Could not load orders.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const restaurantFoods = useMemo(() => {
+    if (!restaurantId) return [];
+    return foods.filter((f) => String(f.restaurant?._id || f.restaurant) === String(restaurantId));
+  }, [foods, restaurantId]);
+
+  const orderTotals = useMemo(() => {
+    let subtotal = 0;
+    for (const food of restaurantFoods) {
+      const qty = selectedItems[food._id] || 0;
+      if (qty > 0) subtotal += Number(food.price) * qty;
+    }
+    const tax = Math.round((subtotal * Number(taxRate || 0)) / 100);
+    const extra = Math.max(0, Number(additionalCharges) || 0);
+    return { subtotal, tax, extra, grandTotal: subtotal + tax + extra };
+  }, [restaurantFoods, selectedItems, taxRate, additionalCharges]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+      if (dateFilter) {
+        const d = new Date(o.createdAt).toISOString().slice(0, 10);
+        if (d !== dateFilter) return false;
+      }
+      if (!q) return true;
+      return (
+        o.orderId.toLowerCase().includes(q) ||
+        (o.customer?.name || '').toLowerCase().includes(q) ||
+        (o.restaurant?.name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search, statusFilter, dateFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  function setItemQty(foodId, delta) {
+    setSelectedItems((prev) => {
+      const next = Math.max(0, (prev[foodId] || 0) + delta);
+      return { ...prev, [foodId]: next };
+    });
+  }
+
+  async function handleCreateOrder(e) {
+    e.preventDefault();
+    const items = Object.entries(selectedItems)
+      .filter(([, qty]) => qty > 0)
+      .map(([foodId, quantity]) => ({ foodId, quantity }));
+
+    if (!customerId || !restaurantId || items.length === 0) {
+      onNotify?.('Select a customer, restaurant, and at least one food item.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await api.post('/orders', {
+        customerId,
+        restaurantId,
+        items,
+        taxRate: Number(taxRate || 0),
+        additionalCharges: Number(additionalCharges || 0),
+        notes
+      });
+      onNotify?.('Order created successfully!', 'success');
+      setCreateOpen(false);
+      setSelectedItems({});
+      setNotes('');
+      await loadData();
+    } catch (err) {
+      onNotify?.(err.response?.data?.message || 'Could not create order.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="orders-page">
+      <div className="module-head">
+        <div>
+          <h2>Order Management</h2>
+          <p>Track, create, and manage customer orders from kitchen to completion.</p>
+        </div>
+        <button type="button" className="btn-primary-gradient" onClick={() => setCreateOpen(true)}>
+          + Create Order
+        </button>
+      </div>
+
+      <div className="kpi-grid">
+        <div className="kpi-card kpi-purple">
+          <div className="kpi-icon">📦</div>
+          <div>
+            <span className="kpi-label">Total Orders</span>
+            <strong className="kpi-value">{summary.total}</strong>
+            <small>All recorded orders</small>
+          </div>
+        </div>
+        <div className="kpi-card kpi-peach">
+          <div className="kpi-icon">⏳</div>
+          <div>
+            <span className="kpi-label">Pending Orders</span>
+            <strong className="kpi-value">{summary.pending}</strong>
+            <small>Awaiting processing</small>
+          </div>
+        </div>
+        <div className="kpi-card kpi-pink">
+          <div className="kpi-icon">🍳</div>
+          <div>
+            <span className="kpi-label">Preparing</span>
+            <strong className="kpi-value">{summary.preparing}</strong>
+            <small>Being prepared</small>
+          </div>
+        </div>
+        <div className="kpi-card kpi-mint">
+          <div className="kpi-icon">✅</div>
+          <div>
+            <span className="kpi-label">Completed</span>
+            <strong className="kpi-value">{summary.completed}</strong>
+            <small>Successfully fulfilled</small>
+          </div>
+        </div>
+      </div>
+
+      <div className="table-card">
+        <div className="table-toolbar">
+          <input
+            className="search-input"
+            placeholder="Search by Order ID, customer, or restaurant…"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          />
+          <div className="toolbar-filters">
+            <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+              <option value="all">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Preparing">Preparing</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => { setDateFilter(e.target.value); setPage(1); }}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="empty-state">Loading orders…</div>
+        ) : paginated.length === 0 ? (
+          <div className="empty-state">No orders found.</div>
+        ) : (
+          <>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Restaurant</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginated.map((ord) => (
+                    <tr key={ord._id}>
+                      <td><span className="id-chip">{ord.orderId}</span></td>
+                      <td><strong>{ord.customer?.name || '—'}</strong></td>
+                      <td>{ord.restaurant?.name || '—'}</td>
+                      <td><span className="count-pill">{ord.items?.length || 0}</span></td>
+                      <td><strong>₹{ord.totalAmount}</strong></td>
+                      <td>
+                        <span className={`order-badge status-${ord.status.toLowerCase()}`}>
+                          {ord.status}
+                        </span>
+                      </td>
+                      <td>
+                        <button type="button" className="btn-table-view" onClick={() => onViewOrder(ord._id)}>
+                          View Details
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="pagination-bar">
+                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>← Prev</button>
+                <span>Page {page} of {totalPages}</span>
+                <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next →</button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {createOpen && (
+        <div className="modal-backdrop" onClick={() => setCreateOpen(false)}>
+          <div className="modal-card modal-wide" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Create New Order</h3>
+              <button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>✕</button>
+            </div>
+            <form onSubmit={handleCreateOrder} className="modal-form">
+              <div className="form-two-col">
+                <label>
+                  Select Customer
+                  <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+                    <option value="">Choose customer…</option>
+                    {customers.map((c) => (
+                      <option key={c._id} value={c._id}>{c.name} ({c.phone})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Select Restaurant
+                  <select
+                    value={restaurantId}
+                    onChange={(e) => { setRestaurantId(e.target.value); setSelectedItems({}); }}
+                    required
+                  >
+                    <option value="">Choose restaurant…</option>
+                    {restaurants.map((r) => (
+                      <option key={r._id} value={r._id}>{r.name}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="order-food-picker">
+                <span className="picker-label">Select Food Items</span>
+                {!restaurantId ? (
+                  <p className="muted-text">Please select a restaurant to view its menu.</p>
+                ) : restaurantFoods.length === 0 ? (
+                  <p className="muted-text">No food items found for this restaurant.</p>
+                ) : (
+                  <div className="picker-list">
+                    {restaurantFoods.map((food) => {
+                      const qty = selectedItems[food._id] || 0;
+                      return (
+                        <div key={food._id} className="picker-item">
+                          <div>
+                            <strong>{food.name}</strong>
+                            <small>₹{food.price} · {food.category || 'General'}</small>
+                          </div>
+                          <div className="qty-controls">
+                            <button type="button" onClick={() => setItemQty(food._id, -1)}>−</button>
+                            <span>{qty}</span>
+                            <button type="button" onClick={() => setItemQty(food._id, 1)}>+</button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="form-two-col">
+                <label>
+                  Tax (%)
+                  <input type="number" min="0" max="50" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} />
+                </label>
+                <label>
+                  Additional Charges (₹)
+                  <input type="number" min="0" value={additionalCharges} onChange={(e) => setAdditionalCharges(e.target.value)} />
+                </label>
+              </div>
+
+              <div className="order-summary-box">
+                <div><span>Food Total</span><strong>₹{orderTotals.subtotal}</strong></div>
+                <div><span>Tax ({taxRate}%)</span><strong>₹{orderTotals.tax}</strong></div>
+                <div><span>Additional Charges</span><strong>₹{orderTotals.extra}</strong></div>
+                <div className="grand-total"><span>Grand Total</span><strong>₹{orderTotals.grandTotal}</strong></div>
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="btn-soft-purple" onClick={() => setCreateOpen(false)}>Cancel</button>
+                <button type="submit" className="btn-primary-gradient" disabled={saving}>
+                  {saving ? 'Creating…' : 'Place Order'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
