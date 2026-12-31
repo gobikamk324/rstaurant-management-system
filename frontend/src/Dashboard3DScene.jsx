@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { Pause, Play } from 'lucide-react';
 
 export default function Dashboard3DScene({ restaurants = [], foods = [], height = 360 }) {
   const mountRef = useRef(null);
@@ -247,8 +248,9 @@ export default function Dashboard3DScene({ restaurants = [], foods = [], height 
           type="button"
           className="scene3d-toggle"
           onClick={() => setAutoRotate((v) => !v)}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          {autoRotate ? '⏸ Pause Orbit' : '▶ Resume Orbit'}
+          {autoRotate ? <><Pause size={14} /> Pause Orbit</> : <><Play size={14} /> Resume Orbit</>}
         </button>
       </div>
       <div ref={mountRef} className="scene3d-canvas" style={{ height: `${height}px` }} />

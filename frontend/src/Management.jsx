@@ -6,6 +6,27 @@ import CustomerDetails from './CustomerDetails';
 import Orders from './Orders';
 import OrderDetails from './OrderDetails';
 import Dashboard3DScene from './Dashboard3DScene';
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Box,
+  Boxes,
+  Globe,
+  LayoutDashboard,
+  Package,
+  PieChart,
+  Plus,
+  Radio,
+  Shield,
+  SlidersHorizontal,
+  Store,
+  TrendingUp,
+  User,
+  Users,
+  UtensilsCrossed,
+  Zap,
+} from 'lucide-react';
 import './management.css';
 import './dashboard-dark.css';
 
@@ -114,17 +135,17 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
     : '0.00';
 
   const stats = [
-    { label: 'Total Restaurants', value: restaurants.length, icon: '⚡', tone: 'blue' },
-    { label: 'Total Menu Items', value: filteredFoods.length, icon: '📈', tone: 'green' },
-    { label: 'Available Dishes', value: availableFoods, icon: '◈', tone: 'purple' },
-    { label: 'Unavailable Items', value: unavailableFoods, icon: '⚠', tone: 'red' },
+    { label: 'Total Restaurants', value: restaurants.length, icon: <Zap size={18} />, tone: 'blue' },
+    { label: 'Total Menu Items', value: filteredFoods.length, icon: <TrendingUp size={18} />, tone: 'green' },
+    { label: 'Available Dishes', value: availableFoods, icon: <Boxes size={18} />, tone: 'purple' },
+    { label: 'Unavailable Items', value: unavailableFoods, icon: <AlertTriangle size={18} />, tone: 'red' },
   ];
 
   return (
     <div className="dark-dash">
       <div className="dark-dash-header">
         <div className="dark-dash-title-wrap">
-          <div className="dark-dash-logo">∿</div>
+          <div className="dark-dash-logo"><Activity size={18} /></div>
           <div>
             <h2>Restora Operations Analyzer</h2>
             <p>Real-time restaurant monitoring, 3D topology, and menu analytics</p>
@@ -136,13 +157,13 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
             className={`dark-action-btn ${activeSubTab === '3d' ? 'active' : ''}`}
             onClick={() => setActiveSubTab(activeSubTab === '3d' ? 'statistics' : '3d')}
           >
-            ⬡ {activeSubTab === '3d' ? 'Show Stats' : '3D View'}
+            <Box size={15} /> {activeSubTab === '3d' ? 'Show Stats' : '3D View'}
           </button>
           <button type="button" className="dark-action-btn" onClick={() => onNavigate('restaurants')}>
-            ＋ Restaurant
+            <Plus size={15} /> Restaurant
           </button>
           <button type="button" className="dark-action-btn" onClick={() => onNavigate('foods')}>
-            ＋ Food Item
+            <Plus size={15} /> Food Item
           </button>
         </div>
       </div>
@@ -249,7 +270,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
       {activeSubTab === 'stream' && (
         <TiltCard className="dark-panel">
           <div className="dark-panel-head">
-            <span>📡</span>
+            <Radio size={16} />
             <span>Recent Restaurant Activity</span>
           </div>
           <div className="dark-rank-list">
@@ -276,7 +297,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
           <div className="dark-3col-grid">
             <TiltCard className="dark-panel">
               <div className="dark-panel-head">
-                <span>🛡</span>
+                <Shield size={16} />
                 <span>Operations Health Score</span>
               </div>
               <div className="dark-score-row">
@@ -284,7 +305,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
                   <div className="dark-score-num">{healthScore}</div>
                   <div className="dark-score-status">{healthLabel}</div>
                 </div>
-                <div className="dark-shield-icon">🛡</div>
+                <div className="dark-shield-icon"><Shield size={28} /></div>
               </div>
               <div className="dark-progress-track">
                 <div className="dark-progress-fill" style={{ width: `${healthScore}%` }} />
@@ -296,7 +317,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
 
             <TiltCard className="dark-panel">
               <div className="dark-panel-head">
-                <span>🌐</span>
+                <Globe size={16} />
                 <span>Top Restaurants</span>
               </div>
               <div className="dark-rank-list">
@@ -319,7 +340,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
 
             <TiltCard className="dark-panel">
               <div className="dark-panel-head">
-                <span>⚙</span>
+                <SlidersHorizontal size={16} />
                 <span>Top Categories</span>
               </div>
               <div className="dark-rank-list">
@@ -341,7 +362,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
           <div className="dark-bottom-grid">
             <TiltCard className="dark-panel">
               <div className="dark-panel-head">
-                <span>📊</span>
+                <BarChart3 size={16} />
                 <span>Operations Metrics</span>
               </div>
               <div className="dark-metric-rows">
@@ -355,7 +376,7 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
 
             <TiltCard className="dark-panel">
               <div className="dark-panel-head">
-                <span>📉</span>
+                <PieChart size={16} />
                 <span>Category Distribution</span>
               </div>
               <div className="dark-dist-rows">
@@ -623,7 +644,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 className={`nav-item ${tab === 'dashboard' ? 'active' : ''}`}
                 onClick={() => setTab('dashboard')}
               >
-                <span>◫</span>
+                <LayoutDashboard size={17} />
                 <span className="nav-label">Overview</span>
               </button>
             </div>
@@ -637,7 +658,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 className={`nav-item ${tab === 'restaurants' ? 'active' : ''}`}
                 onClick={() => setTab('restaurants')}
               >
-                <span>⌂</span>
+                <Store size={17} />
                 <span className="nav-label">Restaurants</span>
               </button>
             )}
@@ -647,7 +668,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 className={`nav-item ${tab === 'foods' ? 'active' : ''}`}
                 onClick={() => setTab('foods')}
               >
-                <span>🍽️</span>
+                <UtensilsCrossed size={17} />
                 <span className="nav-label">Food Items</span>
               </button>
             )}
@@ -657,7 +678,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 className={`nav-item ${tab === 'orders' || tab === 'order-detail' ? 'active' : ''}`}
                 onClick={() => setTab('orders')}
               >
-                <span>📦</span>
+                <Package size={17} />
                 <span className="nav-label">Orders</span>
               </button>
             )}
@@ -667,7 +688,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 className={`nav-item ${tab === 'customers' || tab === 'customer-detail' ? 'active' : ''}`}
                 onClick={() => setTab('customers')}
               >
-                <span>👥</span>
+                <Users size={17} />
                 <span className="nav-label">Customers</span>
               </button>
             )}
@@ -681,7 +702,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
             className={`nav-item ${tab === 'profile' ? 'active' : ''}`}
             onClick={() => setTab('profile')}
           >
-            <span>👤</span>
+            <User size={17} />
             <span className="nav-label">My Profile</span>
           </button>
           <button type="button" className="nav-item logout" onClick={onLogout}>
@@ -761,214 +782,74 @@ export default function Management({ user, onUserUpdate, onLogout }) {
           ) : tab === 'dashboard' ? (
             <DashboardOverview restaurants={restaurants} foods={foods} onNavigate={setTab} />
           ) : tab === 'restaurants' ? (
-          <section className="panel">
-            <div className="heading">
-              <div>
-                <h2>{rid ? 'Edit restaurant' : 'Add a restaurant'}</h2>
-                <p>Maintain outlet details and operating information.</p>
-              </div>
-              <span>{restaurants.length} records</span>
-            </div>
-            <form className="form" onSubmit={saveR}>
-              {[
-                ['Restaurant name *', 'name'],
-                ['Cuisine type', 'cuisineType'],
-                ['Phone', 'phone'],
-                ['Email', 'email'],
-                ['City', 'city'],
-                ['Address *', 'address'],
-                ['Opening time', 'openingTime'],
-                ['Closing time', 'closingTime'],
-              ].map(([label, key]) => (
-                <label key={key}>
-                  {label}
-                  <input
-                    required={label.includes('*')}
-                    type={
-                      key.includes('Time')
-                        ? 'time'
-                        : key === 'email'
-                          ? 'email'
-                          : key === 'phone'
-                            ? 'tel'
-                            : 'text'
-                    }
-                    name={key}
-                    placeholder={key === 'phone' ? 'Enter 10-digit phone number' : undefined}
-                    value={rf[key]}
-                    maxLength={key === 'phone' ? 10 : undefined}
-                    pattern={key === 'phone' ? '[0-9]{10}' : undefined}
-                    title={key === 'phone' ? 'Phone number must contain exactly 10 digits' : undefined}
-                    onChange={(event) => {
-                      const value =
-                        key === 'phone' ? event.target.value.replace(/\D/g, '').slice(0, 10) : event.target.value;
-                      setRf({ ...rf, [key]: value });
-                    }}
-                  />
-                </label>
-              ))}
-              <label className="wide">
-                Description
-                <textarea value={rf.description} onChange={(event) => setRf({ ...rf, description: event.target.value })} />
-              </label>
-              <label>
-                Status
-                <select
-                  value={String(rf.isActive)}
-                  onChange={(event) => setRf({ ...rf, isActive: event.target.value === 'true' })}
-                >
-                  <option value="true">Active</option>
-                  <option value="false">Inactive</option>
-                </select>
-              </label>
-              <div className="actions">
-                <button className="primary">{rid ? 'Update restaurant' : 'Add restaurant'}</button>
-                {rid && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRid('');
-                      setRf(blankR);
-                    }}
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
-            </form>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>RESTAURANT</th>
-                    <th>CUISINE</th>
-                    <th>LOCATION</th>
-                    <th>PHONE</th>
-                    <th>STATUS</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {restaurants.map((restaurant) => (
-                    <tr key={restaurant._id}>
-                      <td>
-                        <b>{restaurant.name}</b>
-                        <small>{restaurant.email}</small>
-                      </td>
-                      <td>{restaurant.cuisineType || '—'}</td>
-                      <td>{restaurant.city || restaurant.address}</td>
-                      <td>{restaurant.phone || '—'}</td>
-                      <td>{restaurant.isActive ? 'Active' : 'Inactive'}</td>
-                      <td>
-                        <button
-                          className="textbtn"
-                          onClick={() => {
-                            setRf({ ...restaurant });
-                            setRid(restaurant._id);
-                            window.scrollTo(0, 0);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button className="textbtn red" onClick={() => delR(restaurant._id)}>
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {!restaurants.length && (
-                    <tr>
-                      <td colSpan="6" className="empty">
-                        No restaurants added yet.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        ) : (
-          <>
             <section className="panel">
               <div className="heading">
                 <div>
-                  <h2>{fid ? 'Edit food item' : 'Add a food item'}</h2>
-                  <p>Create menu items, set prices and upload food photos.</p>
+                  <h2>{rid ? 'Edit restaurant' : 'Add a restaurant'}</h2>
+                  <p>Maintain outlet details and operating information.</p>
                 </div>
+                <span>{restaurants.length} records</span>
               </div>
-              {!restaurants.length && (
-                <p className="warning">Add a restaurant first. Food items must belong to a restaurant.</p>
-              )}
-              <form className="form" onSubmit={saveF}>
-                <label>
-                  Restaurant *
-                  <select required value={ff.restaurant} onChange={(event) => setFf({ ...ff, restaurant: event.target.value })}>
-                    <option value="">Choose restaurant</option>
-                    {restaurants.map((restaurant) => (
-                      <option key={restaurant._id} value={restaurant._id}>
-                        {restaurant.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Food name *
-                  <input required value={ff.name} onChange={(event) => setFf({ ...ff, name: event.target.value })} />
-                </label>
-                <label>
-                  Category *
-                  <input
-                    required
-                    placeholder="Main course, dessert..."
-                    value={ff.category}
-                    onChange={(event) => setFf({ ...ff, category: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Price (₹) *
-                  <input
-                    required
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={ff.price}
-                    onChange={(event) => setFf({ ...ff, price: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Food image (JPG/PNG/WEBP, max 5 MB)
-                  <input
-                    id="foodfile"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => setImage(event.target.files[0] || null)}
-                  />
-                </label>
-                <label>
-                  Availability
-                  <select
-                    value={String(ff.isAvailable)}
-                    onChange={(event) => setFf({ ...ff, isAvailable: event.target.value === 'true' })}
-                  >
-                    <option value="true">Available</option>
-                    <option value="false">Not available</option>
-                  </select>
-                </label>
+              <form className="form" onSubmit={saveR}>
+                {[
+                  ['Restaurant name *', 'name'],
+                  ['Cuisine type', 'cuisineType'],
+                  ['Phone', 'phone'],
+                  ['Email', 'email'],
+                  ['City', 'city'],
+                  ['Address *', 'address'],
+                  ['Opening time', 'openingTime'],
+                  ['Closing time', 'closingTime'],
+                ].map(([label, key]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      required={label.includes('*')}
+                      type={
+                        key.includes('Time')
+                          ? 'time'
+                          : key === 'email'
+                            ? 'email'
+                            : key === 'phone'
+                              ? 'tel'
+                              : 'text'
+                      }
+                      name={key}
+                      placeholder={key === 'phone' ? 'Enter 10-digit phone number' : undefined}
+                      value={rf[key]}
+                      maxLength={key === 'phone' ? 10 : undefined}
+                      pattern={key === 'phone' ? '[0-9]{10}' : undefined}
+                      title={key === 'phone' ? 'Phone number must contain exactly 10 digits' : undefined}
+                      onChange={(event) => {
+                        const value =
+                          key === 'phone' ? event.target.value.replace(/\D/g, '').slice(0, 10) : event.target.value;
+                        setRf({ ...rf, [key]: value });
+                      }}
+                    />
+                  </label>
+                ))}
                 <label className="wide">
                   Description
-                  <textarea value={ff.description} onChange={(event) => setFf({ ...ff, description: event.target.value })} />
+                  <textarea value={rf.description} onChange={(event) => setRf({ ...rf, description: event.target.value })} />
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={String(rf.isActive)}
+                    onChange={(event) => setRf({ ...rf, isActive: event.target.value === 'true' })}
+                  >
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
                 </label>
                 <div className="actions">
-                  <button className="primary" disabled={!restaurants.length}>
-                    {fid ? 'Update food item' : 'Add food item'}
-                  </button>
-                  {fid && (
+                  <button className="primary">{rid ? 'Update restaurant' : 'Add restaurant'}</button>
+                  {rid && (
                     <button
                       type="button"
                       onClick={() => {
-                        setFid('');
-                        setFf(blankF);
-                        setImage(null);
+                        setRid('');
+                        setRf(blankR);
                       }}
                     >
                       Cancel
@@ -976,101 +857,241 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                   )}
                 </div>
               </form>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>RESTAURANT</th>
+                      <th>CUISINE</th>
+                      <th>LOCATION</th>
+                      <th>PHONE</th>
+                      <th>STATUS</th>
+                      <th>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {restaurants.map((restaurant) => (
+                      <tr key={restaurant._id}>
+                        <td>
+                          <b>{restaurant.name}</b>
+                          <small>{restaurant.email}</small>
+                        </td>
+                        <td>{restaurant.cuisineType || '—'}</td>
+                        <td>{restaurant.city || restaurant.address}</td>
+                        <td>{restaurant.phone || '—'}</td>
+                        <td>{restaurant.isActive ? 'Active' : 'Inactive'}</td>
+                        <td>
+                          <button
+                            className="textbtn"
+                            onClick={() => {
+                              setRf({ ...restaurant });
+                              setRid(restaurant._id);
+                              window.scrollTo(0, 0);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button className="textbtn red" onClick={() => delR(restaurant._id)}>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {!restaurants.length && (
+                      <tr>
+                        <td colSpan="6" className="empty">
+                          No restaurants added yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
-            <section className="panel">
-              <div className="heading">
-                <div>
-                  <h2>Menu catalogue</h2>
-                  <p>Search and filter by category, price and availability.</p>
+          ) : (
+            <>
+              <section className="panel">
+                <div className="heading">
+                  <div>
+                    <h2>{fid ? 'Edit food item' : 'Add a food item'}</h2>
+                    <p>Create menu items, set prices and upload food photos.</p>
+                  </div>
                 </div>
-                <span>{foods.length} items</span>
-              </div>
-              <div className="filters">
-                <input
-                  placeholder="Search food name or description"
-                  value={filters.search}
-                  onChange={(event) => setFilters({ ...filters, search: event.target.value })}
-                />
-                <select value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })}>
-                  <option value="">All categories</option>
-                  {categories.map((category) => (
-                    <option key={category}>{category}</option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Min ₹"
-                  value={filters.minPrice}
-                  onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })}
-                />
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Max ₹"
-                  value={filters.maxPrice}
-                  onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })}
-                />
-                <select
-                  value={filters.available}
-                  onChange={(event) => setFilters({ ...filters, available: event.target.value })}
-                >
-                  <option value="">All availability</option>
-                  <option value="true">Available</option>
-                  <option value="false">Unavailable</option>
-                </select>
-                <button onClick={() => setFilters(blankFilters)}>Clear</button>
-              </div>
-              <div className="cards">
-                {foods.map((food) => (
-                  <article key={food._id}>
-                    <div className="photo">
-                      {food.image ? <img src={imageUrl(food.image)} alt={food.name} /> : <span>🍽️</span>}
-                      <em className={food.isAvailable ? 'available' : 'unavailable'}>
-                        {food.isAvailable ? 'Available' : 'Unavailable'}
-                      </em>
-                    </div>
-                    <div className="foodbody">
-                      <div className="meta">
-                        <span>{food.category}</span>
-                        <b>₹{Number(food.price).toFixed(2)}</b>
-                      </div>
-                      <h3>{food.name}</h3>
-                      <p>{food.description || 'No description added.'}</p>
-                      <small>{food.restaurant?.name || 'Restaurant'}</small>
-                      <div className="cardactions">
-                        <button
-                          className="textbtn"
-                          onClick={() => {
-                            setFf({
-                              restaurant: food.restaurant?._id || '',
-                              name: food.name,
-                              description: food.description || '',
-                              category: food.category,
-                              price: food.price,
-                              isAvailable: food.isAvailable,
-                            });
-                            setFid(food._id);
-                            window.scrollTo(0, 0);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button className="textbtn red" onClick={() => delF(food._id)}>
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-                {!foods.length && (
-                  <p className="empty">No matching food items. Add a food item or change your filters.</p>
+                {!restaurants.length && (
+                  <p className="warning">Add a restaurant first. Food items must belong to a restaurant.</p>
                 )}
-              </div>
-            </section>
-          </>
-        )}
-        <footer>RESTORA MANAGEMENT SUITE · REACT · EXPRESS · MONGODB</footer>
+                <form className="form" onSubmit={saveF}>
+                  <label>
+                    Restaurant *
+                    <select required value={ff.restaurant} onChange={(event) => setFf({ ...ff, restaurant: event.target.value })}>
+                      <option value="">Choose restaurant</option>
+                      {restaurants.map((restaurant) => (
+                        <option key={restaurant._id} value={restaurant._id}>
+                          {restaurant.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Food name *
+                    <input required value={ff.name} onChange={(event) => setFf({ ...ff, name: event.target.value })} />
+                  </label>
+                  <label>
+                    Category *
+                    <input
+                      required
+                      placeholder="Main course, dessert..."
+                      value={ff.category}
+                      onChange={(event) => setFf({ ...ff, category: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Price (₹) *
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={ff.price}
+                      onChange={(event) => setFf({ ...ff, price: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Food image (JPG/PNG/WEBP, max 5 MB)
+                    <input
+                      id="foodfile"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(event) => setImage(event.target.files[0] || null)}
+                    />
+                  </label>
+                  <label>
+                    Availability
+                    <select
+                      value={String(ff.isAvailable)}
+                      onChange={(event) => setFf({ ...ff, isAvailable: event.target.value === 'true' })}
+                    >
+                      <option value="true">Available</option>
+                      <option value="false">Not available</option>
+                    </select>
+                  </label>
+                  <label className="wide">
+                    Description
+                    <textarea value={ff.description} onChange={(event) => setFf({ ...ff, description: event.target.value })} />
+                  </label>
+                  <div className="actions">
+                    <button className="primary" disabled={!restaurants.length}>
+                      {fid ? 'Update food item' : 'Add food item'}
+                    </button>
+                    {fid && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFid('');
+                          setFf(blankF);
+                          setImage(null);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </section>
+              <section className="panel">
+                <div className="heading">
+                  <div>
+                    <h2>Menu catalogue</h2>
+                    <p>Search and filter by category, price and availability.</p>
+                  </div>
+                  <span>{foods.length} items</span>
+                </div>
+                <div className="filters">
+                  <input
+                    placeholder="Search food name or description"
+                    value={filters.search}
+                    onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+                  />
+                  <select value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })}>
+                    <option value="">All categories</option>
+                    {categories.map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Min ₹"
+                    value={filters.minPrice}
+                    onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })}
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Max ₹"
+                    value={filters.maxPrice}
+                    onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })}
+                  />
+                  <select
+                    value={filters.available}
+                    onChange={(event) => setFilters({ ...filters, available: event.target.value })}
+                  >
+                    <option value="">All availability</option>
+                    <option value="true">Available</option>
+                    <option value="false">Unavailable</option>
+                  </select>
+                  <button onClick={() => setFilters(blankFilters)}>Clear</button>
+                </div>
+                <div className="cards">
+                  {foods.map((food) => (
+                    <article key={food._id}>
+                      <div className="photo">
+                        {food.image ? <img src={imageUrl(food.image)} alt={food.name} /> : <span>🍽️</span>}
+                        <em className={food.isAvailable ? 'available' : 'unavailable'}>
+                          {food.isAvailable ? 'Available' : 'Unavailable'}
+                        </em>
+                      </div>
+                      <div className="foodbody">
+                        <div className="meta">
+                          <span>{food.category}</span>
+                          <b>₹{Number(food.price).toFixed(2)}</b>
+                        </div>
+                        <h3>{food.name}</h3>
+                        <p>{food.description || 'No description added.'}</p>
+                        <small>{food.restaurant?.name || 'Restaurant'}</small>
+                        <div className="cardactions">
+                          <button
+                            className="textbtn"
+                            onClick={() => {
+                              setFf({
+                                restaurant: food.restaurant?._id || '',
+                                name: food.name,
+                                description: food.description || '',
+                                category: food.category,
+                                price: food.price,
+                                isAvailable: food.isAvailable,
+                              });
+                              setFid(food._id);
+                              window.scrollTo(0, 0);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button className="textbtn red" onClick={() => delF(food._id)}>
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                  {!foods.length && (
+                    <p className="empty">No matching food items. Add a food item or change your filters.</p>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+          <footer>RESTORA MANAGEMENT SUITE · REACT · EXPRESS · MONGODB</footer>
         </div>
       </div>
       {toast && <div className={`toast-banner ${toast.type}`}>{toast.text}</div>}
