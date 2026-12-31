@@ -227,6 +227,8 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
                   <th>Restaurant</th>
                   <th>Phone</th>
                   <th>Total Orders</th>
+                  <th>Payment</th>
+                  <th>Mode</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -239,6 +241,8 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
                     <td><span className="id-chip">{c.restaurant?.name || 'All / Unassigned'}</span></td>
                     <td>{c.phone}</td>
                     <td><span className="count-pill">{c.totalOrders}</span> <span className="loyalty-badge">{c.totalOrders >= 5 ? 'VIP' : c.totalOrders >= 2 ? 'Regular' : 'New'}</span></td>
+                    <td><span className="status-pill">{c.paymentStatus || (c.totalOrders > 0 ? 'Paid' : 'Pending')}</span></td>
+                    <td><span className="id-chip">{c.paymentMethod || (c.totalOrders > 0 ? 'UPI' : '—')}</span></td>
                     <td>
                       <span className={`status-pill ${c.status}`}>
                         {c.status === 'active' ? 'Active' : 'Inactive'}

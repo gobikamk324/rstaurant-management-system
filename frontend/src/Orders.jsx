@@ -3,13 +3,15 @@ import { Package, Clock, ChefHat, CheckCircle2 } from 'lucide-react';
 import api from './api';
 import './orders.css';
 
-export default function Orders({ restaurants = [], foods = [], onViewOrder, onNotify }) {
+export default function Orders({ restaurants = [], foods = [], cashierOnly = false, onViewOrder, onNotify }) {
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, preparing: 0, completed: 0, cancelled: 0 });
   const [loading, setLoading] = useState(true);
   const [kdsMode, setKdsMode] = useState(false);
   const [livePolling, setLivePolling] = useState(true);
+  const [payOrder, setPayOrder] = useState(null);
+  const [payMode, setPayMode] = useState('UPI');
   const prevOrderCountRef = React.useRef(null);
 
   const [search, setSearch] = useState('');
@@ -169,7 +171,8 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
         </button>
       </div>
 
-      <div className="kpi-grid">
+      {!cashierOnly && (
+        <div className="kpi-grid">
         <div className="kpi-card kpi-purple">
           <div className="kpi-icon"><Package size={20} /></div>
           <div>
@@ -203,6 +206,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
           </div>
         </div>
       </div>
+      )}
 
       <div className="table-card">
         <div className="table-toolbar">
@@ -231,13 +235,15 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
               value={dateFilter}
               onChange={(e) => { setDateFilter(e.target.value); setPage(1); }}
             />
-            <button
-              type="button"
-              className="btn-table-view"
-              onClick={() => setKdsMode((v) => !v)}
-            >
-              {kdsMode ? 'Table View' : 'KDS Board'}
-            </button>
+            {!cashierOnly && (
+              <button
+                type="button"
+                className="btn-table-view"
+                onClick={() => setKdsMode((v) => !v)}
+              >
+                {kdsMode ? 'Table View' : 'KDS Board'}
+              </button>
+            )}
             <button
               type="button"
               className="btn-table-view"
@@ -352,9 +358,17 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
                           {ord.status}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button type="button" className="btn-table-view" onClick={() => onViewOrder(ord._id)}>
                           View Details
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-table-view"
+                          style={{ background: '#0d9488', color: '#fff' }}
+                          onClick={() => { setPayOrder(ord); setPayMode(ord.paymentMethod || 'UPI'); }}
+                        >
+                          Pay / QR
                         </button>
                       </td>
                     </tr>
@@ -460,6 +474,58 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {payOrder && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(3,10,22,0.75)', display: 'grid', placeItems: 'center', zIndex: 90, padding: 16 }}>
+          <div className="modal-card panel" style={{ width: '100%', maxWidth: 420, padding: 22, borderRadius: 14, display: 'grid', gap: 12, textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0 }}>Collect Payment — #{payOrder.orderId}</h3>
+              <button type="button" className="btn-table-view" onClick={() => setPayOrder(null)}>✕</button>
+            </div>
+            <p style={{ margin: 0 }}>Amount Due: <strong>₹{payOrder.totalAmount}</strong></p>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {['UPI', 'Card', 'Cash', 'NetBanking'].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className="btn-table-view"
+                  style={payMode === m ? { background: '#0d9488', color: '#fff' } : {}}
+                  onClick={() => setPayMode(m)}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            {payMode !== 'Cash' && (
+              <div style={{ background: '#ffffff', padding: 10, borderRadius: 10, width: 'fit-content', margin: '0 auto' }}>
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`restora://pay?mode=${payMode}&order=${payOrder.orderId}&amount=${payOrder.totalAmount}`)}`}
+                  alt={`${payMode} QR Code`}
+                  width={150}
+                  height={150}
+                />
+              </div>
+            )}
+            <small>Scan {payMode} QR or confirm {payMode} payment</small>
+            <button
+              type="button"
+              className="btn-table-view"
+              style={{ background: '#0d9488', color: '#fff', padding: '10px 14px' }}
+              onClick={async () => {
+                try {
+                  await api.patch(`/orders/${payOrder._id}/status`, { status: 'Completed' });
+                  setOrders((prev) => prev.map((x) => (x._id === payOrder._id ? { ...x, status: 'Completed', paymentStatus: 'Paid', paymentMethod: payMode } : x)));
+                  onNotify?.(`Payment of ₹${payOrder.totalAmount} received via ${payMode}!`, 'success');
+                  setPayOrder(null);
+                } catch {
+                  onNotify?.('Could not process payment.', 'error');
+                }
+              }}
+            >
+              Confirm {payMode} Payment
+            </button>
           </div>
         </div>
       )}

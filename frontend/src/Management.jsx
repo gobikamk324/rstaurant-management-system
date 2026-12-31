@@ -979,6 +979,7 @@ export default function Management({ user, portalRole, onUserUpdate, onLogout })
             <Orders
               restaurants={restaurants}
               foods={foods}
+              cashierOnly={userRole === 'cashier'}
               onViewOrder={(id) => { setSelectedOrderId(id); setTab('order-detail'); }}
               onNotify={notify}
             />
