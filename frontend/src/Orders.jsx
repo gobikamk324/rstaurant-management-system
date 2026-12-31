@@ -163,7 +163,7 @@ export default function Orders({ restaurants = [], foods = [], cashierOnly = fal
     <div className="orders-page">
       <div className="module-head">
         <div>
-          <h2>Order Management</h2>
+          <h2>Payments</h2>
           <p>Track, create, and manage customer orders from kitchen to completion.</p>
         </div>
         <button type="button" className="btn-primary-gradient" onClick={() => setCreateOpen(true)}>
