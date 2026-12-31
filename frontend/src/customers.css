@@ -10,7 +10,7 @@
 }
 
 .detail-card {
-  background: #ffffff;
+  background: #cecacad7;
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 22px;
@@ -41,7 +41,7 @@
   gap: 10px;
 }
 
-.detail-list > div,
+.detail-list>div,
 .fav-row {
   display: flex;
   justify-content: space-between;

@@ -120,7 +120,7 @@
 .dark-kpi-left span {
   display: block;
   font-size: 0.78rem;
-  color: #cbd5e1;
+  color: #a2abb7;
   margin-bottom: 8px;
 }
 
@@ -589,19 +589,52 @@
    UNIFORM WEBSITE-WIDE DARK BLUE, TEAL BLUE & WHITE THEME
    + STATIC FULL-HEIGHT SIDEBAR
    ========================================================= */
+html {
+  font-size: 16.5px;
+}
+
 html,
 body,
 .app-shell {
   background: #071120 !important;
   color: #ffffff !important;
   overflow-x: hidden !important;
+  font-size: 1rem;
+}
+
+.main-area,
+.content,
+.modal-content,
+.modal-box,
+.empty-state,
+.recent-row,
+.summary-card,
+.stat-card,
+.info-card,
+.user-chip,
+.notif-btn,
+.pagination-bar,
+.profile-hero-card,
+.profile-grid>section,
+.profile-grid>div,
+.profile-grid div,
+.profile-info-item,
+.profile-meta-chips span,
+.role-badge,
+.profile-page .readonly-field,
+.profile-page .field-box,
+.heading>span,
+.panel .heading span,
+.count-pill {
+  background: #0f2038 !important;
+  color: #ffffff !important;
+  border-color: rgba(20, 184, 166, 0.22) !important;
 }
 
 .sidebar {
-  position: sticky !important;
-  top: 0 !important;
-  height: 100vh !important;
-  overflow-y: auto !important;
+  position: relative !important;
+  align-self: stretch !important;
+  height: auto !important;
   overflow-x: hidden !important;
   background: linear-gradient(180deg, #06101f 0%, #0b1f3a 100%) !important;
   border-right: 1px solid rgba(20, 184, 166, 0.22) !important;
@@ -666,15 +699,46 @@ body,
   color: #ffffff !important;
 }
 
-.panel h2,
-.panel h3,
-.card h2,
-.card h3 {
+.app-shell,
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4,
+.app-shell h5,
+.app-shell h6,
+.app-shell p,
+.app-shell span,
+.app-shell label,
+.app-shell small,
+.app-shell strong,
+.app-shell b,
+.app-shell em,
+.app-shell li,
+.app-shell td,
+.app-shell a {
   color: #ffffff !important;
 }
 
-.panel p,
-.card p {
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: #cbd5e1 !important;
+}
+
+/* Blend Restaurant & Food record cards and action buttons with dark-blue background */
+.record-card,
+.restaurant-card,
+.food-card,
+.item-card,
+.list-card {
+  background: #0f2038 !important;
+  border: 1px solid rgba(20, 184, 166, 0.22) !important;
+  color: #ffffff !important;
+}
+
+.dark-dash-title-wrap p,
+.dark-gauge-inner small,
+.dark-score-note,
+.dark-rank-idx {
   color: #cbd5e1 !important;
 }
 
@@ -817,15 +881,46 @@ body,
   color: #ffffff !important;
 }
 
-.panel h2,
-.panel h3,
-.card h2,
-.card h3 {
+.app-shell,
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4,
+.app-shell h5,
+.app-shell h6,
+.app-shell p,
+.app-shell span,
+.app-shell label,
+.app-shell small,
+.app-shell strong,
+.app-shell b,
+.app-shell em,
+.app-shell li,
+.app-shell td,
+.app-shell a {
   color: #ffffff !important;
 }
 
-.panel p,
-.card p {
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: #cbd5e1 !important;
+}
+
+/* Blend Restaurant & Food record cards and action buttons with dark-blue background */
+.record-card,
+.restaurant-card,
+.food-card,
+.item-card,
+.list-card {
+  background: #0f2038 !important;
+  border: 1px solid rgba(20, 184, 166, 0.22) !important;
+  color: #ffffff !important;
+}
+
+.dark-dash-title-wrap p,
+.dark-gauge-inner small,
+.dark-score-note,
+.dark-rank-idx {
   color: #cbd5e1 !important;
 }
 
@@ -952,4 +1047,194 @@ body,
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+/* Glassmorphism Modals & Drawers */
+.modal-content,
+.modal-box,
+.drawer-card {
+  background: rgba(15, 32, 56, 0.86) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(45, 212, 191, 0.35) !important;
+}
+
+/* Skeleton Loading States */
+@keyframes skeletonPulse {
+
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.skeleton-grid {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.skeleton-line {
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #0a1628 25%, #163056 50%, #0a1628 75%);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+/* Smooth Tab & Row Animations */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.main-area>* {
+  animation: fadeSlideIn 0.25s ease-out;
+}
+
+.data-table tbody tr {
+  animation: fadeSlideIn 0.22s ease-out both;
+}
+
+/* KDS Board */
+.kds-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.kds-col {
+  background: #0a1628;
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kds-col h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  color: #2dd4bf !important;
+  display: flex;
+  justify-content: space-between;
+}
+
+.kds-card {
+  background: #0f2038;
+  border: 1px solid rgba(20, 184, 166, 0.28);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loyalty-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  background: rgba(20, 184, 166, 0.16);
+  color: #2dd4bf !important;
+}
+
+@media (max-width: 1024px) {
+  .kds-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Universal Dark-Blue Override for All Inputs, Modals & Order/Customer Boxes */
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  background: #0a1628 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(20, 184, 166, 0.3) !important;
+}
+
+.app-shell .modal-panel,
+.app-shell .modal-body,
+.app-shell .drawer,
+.app-shell .drawer-panel,
+.app-shell .order-summary-box,
+.app-shell .order-items-box,
+.app-shell .order-item-row,
+.app-shell .customer-form-box,
+.app-shell .form-card,
+.app-shell [class*="modal"] > div,
+.app-shell [class*="drawer"] > div {
+  background: #0f2038 !important;
+  color: #ffffff !important;
+  border-color: rgba(20, 184, 166, 0.25) !important;
+}
+
+/* Universal Dark-Blue Override for All Inputs, Modals & Order/Customer Boxes */
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  background: #0a1628 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(20, 184, 166, 0.3) !important;
+}
+
+.app-shell .modal-panel,
+.app-shell .modal-body,
+.app-shell .drawer,
+.app-shell .drawer-panel,
+.app-shell .order-summary-box,
+.app-shell .order-items-box,
+.app-shell .order-item-row,
+.app-shell .customer-form-box,
+.app-shell .form-card,
+.app-shell [class*="modal"] > div,
+.app-shell [class*="drawer"] > div {
+  background: #0f2038 !important;
+  color: #ffffff !important;
+  border-color: rgba(20, 184, 166, 0.25) !important;
+}
+
+/* Orders & Customers Table Rows, Cells & Chips */
+.data-table,
+.data-table tbody,
+.data-table tbody tr,
+.data-table tbody td {
+  background: #0f2038 !important;
+  color: #ffffff !important;
+}
+
+.id-chip,
+.btn-table-view,
+.btn-table-edit {
+  background: #0a1628 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(20, 184, 166, 0.35) !important;
+}
+
+/* Order & Customer Status Badges + Food Image Availability Badge */
+.order-badge,
+.status-pill,
+.food-badge,
+.food-status,
+.availability-badge,
+.food-card .badge,
+.food-image-wrap span,
+.food-img-wrap span {
+  background: #0a1628 !important;
+  color: #2dd4bf !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
 }

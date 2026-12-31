@@ -5,14 +5,20 @@ import Customers from './Customers';
 import CustomerDetails from './CustomerDetails';
 import Orders from './Orders';
 import OrderDetails from './OrderDetails';
+import Reservations from './Reservations';
+import RolesPermissions from './RolesPermissions';
+import { AccessDenied403, CashierDashboard, ManagerDashboard, StaffDashboard } from './RoleDashboards';
 import Dashboard3DScene from './Dashboard3DScene';
+import globalNotify from './toast';
 import {
   Activity,
   AlertTriangle,
   BarChart3,
   Box,
   Boxes,
+  CalendarCheck,
   Globe,
+  KeyRound,
   LayoutDashboard,
   Menu,
   Package,
@@ -406,11 +412,11 @@ function DashboardOverview({ restaurants, foods, onNavigate }) {
 }
 
 const ROLE_TABS = {
-  admin: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'staff-roles', 'profile'],
-  manager: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
-  staff: ['orders', 'order-detail', 'foods', 'profile'],
-  cashier: ['orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
-  user: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
+  admin: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'reservations', 'staff-roles', 'roles-permissions', 'profile'],
+  manager: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'reservations', 'profile'],
+  staff: ['dashboard', 'add-order', 'orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
+  cashier: ['dashboard', 'orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
+  user: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'reservations', 'profile'],
 };
 
 const ROLE_LABELS = {
@@ -424,6 +430,8 @@ const ROLE_LABELS = {
 function StaffRolesPanel({ onNotify }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'staff' });
+  const [creating, setCreating] = useState(false);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -439,6 +447,21 @@ function StaffRolesPanel({ onNotify }) {
 
   useEffect(() => { loadUsers(); }, []);
 
+  const createUser = async (e) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      await api.post('/auth/users', newUser);
+      setNewUser({ name: '', email: '', password: '', role: 'staff' });
+      onNotify?.('User account created!', 'success');
+      await loadUsers();
+    } catch (err) {
+      onNotify?.(err.response?.data?.message || 'Could not create user.', 'error');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const updateRole = async (id, role) => {
     try {
       await api.patch(`/auth/users/${id}/role`, { role });
@@ -449,17 +472,52 @@ function StaffRolesPanel({ onNotify }) {
     }
   };
 
+  const toggleStatus = async (id, isActive) => {
+    try {
+      await api.patch(`/auth/users/${id}/status`, { isActive: !isActive });
+      setUsers((prev) => prev.map((u) => (u._id === id ? { ...u, isActive: !isActive } : u)));
+      onNotify?.(`Account ${!isActive ? 'activated' : 'deactivated'}.`, 'info');
+    } catch (err) {
+      onNotify?.(err.response?.data?.message || 'Could not update status.', 'error');
+    }
+  };
+
+  const deleteUser = async (id, name) => {
+    if (!window.confirm(`Delete account for ${name}?`)) return;
+    try {
+      await api.delete(`/auth/users/${id}`);
+      setUsers((prev) => prev.filter((u) => u._id !== id));
+      onNotify?.('User account deleted.', 'warning');
+    } catch (err) {
+      onNotify?.(err.response?.data?.message || 'Could not delete user.', 'error');
+    }
+  };
+
   return (
     <section className="panel">
       <div className="heading">
         <div>
-          <h2>Staff &amp; Role Management</h2>
-          <p>Assign roles to control which tabs and actions each team member can access.</p>
+          <h2>User &amp; Role Management</h2>
+          <p>Add Staff, Managers, or Cashiers and control their access.</p>
         </div>
         <span>{users.length} accounts</span>
       </div>
+      <form onSubmit={createUser} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 18 }}>
+        <input required placeholder="Full Name" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
+        <input required type="email" placeholder="Email" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} />
+        <input required type="password" minLength={8} placeholder="Password (8+ chars)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+        <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
+          <option value="staff">Staff</option>
+          <option value="cashier">Cashier</option>
+          <option value="manager">Manager</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button type="submit" className="btn-table-view" style={{ background: '#0d9488', color: '#fff' }} disabled={creating}>
+          {creating ? 'Adding…' : '+ Add User'}
+        </button>
+      </form>
       {loading ? (
-        <div className="chart-empty">Loading accounts…</div>
+        <div className="skeleton-grid"><div className="skeleton-line" /><div className="skeleton-line" /></div>
       ) : (
         <div className="table-wrap">
           <table className="data-table">
@@ -467,8 +525,9 @@ function StaffRolesPanel({ onNotify }) {
               <tr>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Current Role</th>
-                <th>Assign Role</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -476,18 +535,23 @@ function StaffRolesPanel({ onNotify }) {
                 <tr key={u._id}>
                   <td><strong>{u.name}</strong></td>
                   <td>{u.email}</td>
-                  <td><span className="id-chip">{ROLE_LABELS[u.role] || u.role}</span></td>
                   <td>
                     <select
                       value={u.role}
                       onChange={(e) => updateRole(u._id, e.target.value)}
-                      style={{ padding: '6px 10px', borderRadius: 8, background: '#0a1628', color: '#fff', border: '1px solid rgba(20,184,166,0.35)' }}
                     >
                       <option value="admin">Administrator</option>
-                      <option value="manager">Restaurant Manager</option>
-                      <option value="staff">Kitchen Staff</option>
+                      <option value="manager">Manager</option>
                       <option value="cashier">Cashier</option>
+                      <option value="staff">Staff</option>
                     </select>
+                  </td>
+                  <td><span className="status-pill">{u.isActive !== false ? 'Active' : 'Inactive'}</span></td>
+                  <td style={{ display: 'flex', gap: 6 }}>
+                    <button type="button" className="btn-table-view" onClick={() => toggleStatus(u._id, u.isActive !== false)}>
+                      {u.isActive !== false ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button type="button" className="btn-table-edit" onClick={() => deleteUser(u._id, u.name)}>Delete</button>
                   </td>
                 </tr>
               ))}
@@ -499,11 +563,9 @@ function StaffRolesPanel({ onNotify }) {
   );
 }
 
-export default function Management({ user, onUserUpdate, onLogout }) {
-  const isNamedAdmin = ['gobika', 'abc'].some((k) =>
-    (user?.name || '').toLowerCase().includes(k) || (user?.email || '').toLowerCase().includes(k)
-  );
-  const userRole = isNamedAdmin ? 'admin' : (user?.role || 'staff');
+export default function Management({ user, portalRole, onUserUpdate, onLogout }) {
+  const dbRole = user?.role || 'staff';
+  const userRole = (dbRole === 'admin' || dbRole === 'user') && portalRole ? portalRole : dbRole;
   const allowedTabs = ROLE_TABS[userRole] || ROLE_TABS.staff;
   const can = (t) => allowedTabs.includes(t);
 
@@ -537,6 +599,10 @@ export default function Management({ user, onUserUpdate, onLogout }) {
   const [toast, setToast] = useState(null);
 
   const notify = (text, type = 'success') => {
+    if (type === 'error') globalNotify.error(text);
+    else if (type === 'warning') globalNotify.warning(text);
+    else if (type === 'info') globalNotify.info(text);
+    else globalNotify.success(text);
     setToast({ text, type });
     setTimeout(() => setToast(null), 3200);
   };
@@ -549,6 +615,26 @@ export default function Management({ user, onUserUpdate, onLogout }) {
   const [image, setImage] = useState(null);
   const [msg, setMsg] = useState('');
   const [filters, setFilters] = useState(blankFilters);
+  const filteredFoods = useMemo(() => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q) return foods;
+    return foods.filter((f) =>
+      (f.name || '').toLowerCase().includes(q) ||
+      (f.category || '').toLowerCase().includes(q) ||
+      (f.description || '').toLowerCase().includes(q)
+    );
+  }, [foods, globalSearch]);
+
+  const filteredRestaurants = useMemo(() => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q) return restaurants;
+    return restaurants.filter((r) =>
+      (r.name || '').toLowerCase().includes(q) ||
+      (r.city || '').toLowerCase().includes(q) ||
+      (r.cuisineType || '').toLowerCase().includes(q)
+    );
+  }, [restaurants, globalSearch]);
+
   const categories = useMemo(() => [...new Set(foods.map((food) => food.category))].sort(), [foods]);
 
   const loadR = async () => setRestaurants((await api.get('/restaurants')).data);
@@ -697,6 +783,16 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 <span className="nav-label">Food Items</span>
               </button>
             )}
+            {can('add-order') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'add-order' ? 'active' : ''}`}
+                onClick={() => setTab('add-order')}
+              >
+                <Plus size={17} />
+                <span className="nav-label">Add Order</span>
+              </button>
+            )}
             {can('orders') && (
               <button
                 type="button"
@@ -704,7 +800,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 onClick={() => setTab('orders')}
               >
                 <Package size={17} />
-                <span className="nav-label">Orders</span>
+                <span className="nav-label">{userRole === 'cashier' ? 'Payment' : userRole === 'staff' ? 'Order List' : 'Orders'}</span>
               </button>
             )}
             {can('customers') && (
@@ -714,7 +810,37 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                 onClick={() => setTab('customers')}
               >
                 <Users size={17} />
-                <span className="nav-label">Customers</span>
+                <span className="nav-label">{userRole === 'cashier' ? 'Customer Details' : userRole === 'staff' ? 'Customer List' : 'Customers'}</span>
+              </button>
+            )}
+            {can('reservations') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'reservations' ? 'active' : ''}`}
+                onClick={() => setTab('reservations')}
+              >
+                <CalendarCheck size={17} />
+                <span className="nav-label">Table Reservations</span>
+              </button>
+            )}
+            {can('staff-roles') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'staff-roles' ? 'active' : ''}`}
+                onClick={() => setTab('staff-roles')}
+              >
+                <Shield size={17} />
+                <span className="nav-label">User Management</span>
+              </button>
+            )}
+            {can('roles-permissions') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'roles-permissions' ? 'active' : ''}`}
+                onClick={() => setTab('roles-permissions')}
+              >
+                <KeyRound size={17} />
+                <span className="nav-label">Roles &amp; Permissions</span>
               </button>
             )}
           </div>
@@ -747,12 +873,77 @@ export default function Management({ user, onUserUpdate, onLogout }) {
           >
             <Menu size={20} />
           </button>
-          <div className="topbar-search">
+          <div className="topbar-search" style={{ position: 'relative' }}>
             <input
-              placeholder="Quick search…"
+              placeholder="Quick search restaurants, foods, orders, customers…"
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
             />
+            {globalSearch.trim() && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  marginTop: 6,
+                  background: '#0f2038',
+                  border: '1px solid rgba(20, 184, 166, 0.4)',
+                  borderRadius: 10,
+                  padding: 8,
+                  zIndex: 50,
+                  boxShadow: '0 12px 28px rgba(0,0,0,0.55)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  maxHeight: 280,
+                  overflowY: 'auto',
+                }}
+              >
+                {filteredRestaurants.slice(0, 4).map((r) => (
+                  <button
+                    key={`sr-${r._id}`}
+                    type="button"
+                    className="btn-table-view"
+                    style={{ textAlign: 'left', width: '100%' }}
+                    onClick={() => { setTab('restaurants'); setGlobalSearch(''); }}
+                  >
+                    Restaurant: {r.name} {r.city ? `(${r.city})` : ''}
+                  </button>
+                ))}
+                {filteredFoods.slice(0, 4).map((f) => (
+                  <button
+                    key={`sf-${f._id}`}
+                    type="button"
+                    className="btn-table-view"
+                    style={{ textAlign: 'left', width: '100%' }}
+                    onClick={() => { setTab('foods'); setGlobalSearch(''); }}
+                  >
+                    Food: {f.name} ({f.category || 'Menu'})
+                  </button>
+                ))}
+                {can('orders') && (
+                  <button
+                    type="button"
+                    className="btn-table-view"
+                    style={{ textAlign: 'left', width: '100%' }}
+                    onClick={() => { setTab('orders'); setGlobalSearch(''); }}
+                  >
+                    Search Orders for "{globalSearch}" →
+                  </button>
+                )}
+                {can('customers') && (
+                  <button
+                    type="button"
+                    className="btn-table-view"
+                    style={{ textAlign: 'left', width: '100%' }}
+                    onClick={() => { setTab('customers'); setGlobalSearch(''); }}
+                  >
+                    Search Customers for "{globalSearch}" →
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <div className="topbar-actions">
             <button
@@ -784,7 +975,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
 
           {tab === 'profile' ? (
             <Profile user={user} onUserUpdate={onUserUpdate} onLogout={onLogout} onNotify={notify} />
-          ) : tab === 'orders' ? (
+          ) : tab === 'orders' || tab === 'add-order' ? (
             <Orders
               restaurants={restaurants}
               foods={foods}
@@ -810,10 +1001,24 @@ export default function Management({ user, onUserUpdate, onLogout }) {
               onOpenOrder={(id) => { setSelectedOrderId(id); setTab('order-detail'); }}
               onNotify={notify}
             />
+          ) : tab === 'reservations' ? (
+            <Reservations isAdmin={userRole === 'admin' || userRole === 'manager'} />
+          ) : tab === 'roles-permissions' ? (
+            <RolesPermissions />
           ) : tab === 'staff-roles' ? (
             <StaffRolesPanel onNotify={notify} />
+          ) : !can(tab) ? (
+            <AccessDenied403 role={ROLE_LABELS[userRole] || userRole} onGoHome={() => setTab('dashboard')} />
           ) : tab === 'dashboard' ? (
-            <DashboardOverview restaurants={restaurants} foods={foods} onNavigate={setTab} />
+            userRole === 'manager' ? (
+              <ManagerDashboard restaurants={filteredRestaurants} foods={filteredFoods} onNavigate={setTab} />
+            ) : userRole === 'cashier' ? (
+              <CashierDashboard foods={filteredFoods} onNavigate={setTab} />
+            ) : userRole === 'staff' ? (
+              <StaffDashboard foods={filteredFoods} onNavigate={setTab} />
+            ) : (
+              <DashboardOverview restaurants={filteredRestaurants} foods={filteredFoods} onNavigate={setTab} />
+            )
           ) : tab === 'restaurants' ? (
             <section className="panel">
               <div className="heading">

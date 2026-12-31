@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Toaster } from 'sonner';
 import api from './api';
 import Management from './Management';
+import notify from './toast';
 import './auth.css';
 
 export default function App() {
@@ -10,6 +12,7 @@ export default function App() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loginRole, setLoginRole] = useState(() => sessionStorage.getItem('restora_portal_role') || 'admin');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -32,8 +35,11 @@ export default function App() {
         ? (await api.post('/auth/register', { name, email, password }))
         : (await api.post('/auth/login', { email, password }));
       setUser(payload.data.user);
+      notify.success(mode === 'register' ? 'Account created' : 'Welcome back', `Signed in as ${payload.data.user?.name || email}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to sign in. Please check your connection and try again.');
+      const msg = err.response?.data?.message || 'Unable to sign in. Please check your connection and try again.';
+      setError(msg);
+      notify.error('Authentication failed', msg);
     } finally {
       setLoading(false);
     }
@@ -41,17 +47,23 @@ export default function App() {
 
   async function logout() {
     try { await api.post('/auth/logout'); }
-    finally { setUser(null); setPassword(''); setMode('login'); }
+    finally {
+      setUser(null);
+      setPassword('');
+      setMode('login');
+      notify.info('Signed out', 'You have been logged out safely.');
+    }
   }
 
   if (checking) {
     return <div className="auth-loading"><div className="auth-spinner" /><p>Checking your session…</p></div>;
   }
 
-  if (user) return <Management user={user} onUserUpdate={setUser} onLogout={logout} />;
+  if (user) return <><Toaster position="top-right" closeButton /><Management user={user} portalRole={loginRole} onUserUpdate={setUser} onLogout={logout} /></>;
 
   return (
     <div className="auth-screen">
+      <Toaster position="top-right" closeButton />
       <div className="auth-decoration auth-decoration-one" />
       <div className="auth-decoration auth-decoration-two" />
       <div className="auth-card">
@@ -72,6 +84,24 @@ export default function App() {
               {mode === 'register' && <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" autoComplete="name" required maxLength={80} /></label>}
               <label>Email address<div className="auth-input-wrap"><span>✉</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required /></div></label>
               <label>Password<div className="auth-input-wrap"><span>⌑</span><input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} required /><button type="button" className="password-toggle" onClick={() => setShowPassword((v) => !v)}>{showPassword ? 'Hide' : 'Show'}</button></div></label>
+              {mode === 'login' && (
+                <label>
+                  Sign in as (Portal)
+                  <select
+                    value={loginRole}
+                    onChange={(e) => {
+                      setLoginRole(e.target.value);
+                      sessionStorage.setItem('restora_portal_role', e.target.value);
+                    }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(20, 184, 166, 0.35)', background: '#0a1628', color: '#ffffff', marginTop: 4 }}
+                  >
+                    <option value="admin">Admin</option>
+                    <option value="manager">Manager</option>
+                    <option value="cashier">Cashier</option>
+                    <option value="staff">Staff</option>
+                  </select>
+                </label>
+              )}
               {mode === 'login' && (
                 <div className="auth-options">
                   <label className="auth-remember">

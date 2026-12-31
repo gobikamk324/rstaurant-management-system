@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Users, Sparkles, Repeat, Zap } from 'lucide-react';
 import api from './api';
 import './customers.css';
 
@@ -17,6 +18,8 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
   const [activityFilter, setActivityFilter] = useState('all');
   const [restaurantFilter, setRestaurantFilter] = useState('all');
   const [sortOrders, setSortOrders] = useState('desc');
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -61,6 +64,9 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
         sortOrders === 'desc' ? b.totalOrders - a.totalOrders : a.totalOrders - b.totalOrders
       );
   }, [customers, search, activityFilter, restaurantFilter, sortOrders]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   function openAdd() {
     setEditingId(null);
@@ -114,7 +120,7 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
 
       <div className="kpi-grid">
         <div className="kpi-card kpi-purple">
-          <div className="kpi-icon">👥</div>
+          <div className="kpi-icon"><Users size={20} /></div>
           <div>
             <span className="kpi-label">Total Customers</span>
             <strong className="kpi-value">{summary.totalCustomers}</strong>
@@ -122,7 +128,7 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
           </div>
         </div>
         <div className="kpi-card kpi-peach">
-          <div className="kpi-icon">✨</div>
+          <div className="kpi-icon"><Sparkles size={20} /></div>
           <div>
             <span className="kpi-label">New Customers</span>
             <strong className="kpi-value">{summary.newCustomers}</strong>
@@ -130,7 +136,7 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
           </div>
         </div>
         <div className="kpi-card kpi-mint">
-          <div className="kpi-icon">🔁</div>
+          <div className="kpi-icon"><Repeat size={20} /></div>
           <div>
             <span className="kpi-label">Repeat Customers</span>
             <strong className="kpi-value">{summary.repeatCustomers}</strong>
@@ -138,7 +144,7 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
           </div>
         </div>
         <div className="kpi-card kpi-pink">
-          <div className="kpi-icon">⚡</div>
+          <div className="kpi-icon"><Zap size={20} /></div>
           <div>
             <span className="kpi-label">Active Customers</span>
             <strong className="kpi-value">{summary.activeCustomers}</strong>
@@ -168,15 +174,47 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
               <option value="inactive">Inactive Only</option>
               <option value="repeat">Repeat Customers</option>
             </select>
-            <select value={sortOrders} onChange={(e) => setSortOrders(e.target.value)}>
+            <select value={sortOrders} onChange={(e) => { setSortOrders(e.target.value); setPage(1); }}>
               <option value="desc">Orders: High → Low</option>
               <option value="asc">Orders: Low → High</option>
             </select>
+            <button
+              type="button"
+              className="btn-table-view"
+              onClick={() => {
+                const rows = [
+                  ['Customer ID', 'Name', 'Restaurant', 'Phone', 'Total Orders', 'Status'],
+                  ...filtered.map((c) => [
+                    c.customerId,
+                    c.name,
+                    c.restaurant?.name || 'All / Unassigned',
+                    c.phone,
+                    c.totalOrders,
+                    c.status,
+                  ]),
+                ];
+                const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'customers-export.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Export CSV
+            </button>
           </div>
         </div>
 
         {loading ? (
-          <div className="empty-state">Loading customers…</div>
+          <div className="skeleton-grid">
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+          </div>
         ) : filtered.length === 0 ? (
           <div className="empty-state">No customers match your filter.</div>
         ) : (
@@ -194,13 +232,13 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((c) => (
+                {paginated.map((c) => (
                   <tr key={c._id}>
                     <td><span className="id-chip">{c.customerId}</span></td>
                     <td><strong>{c.name}</strong></td>
                     <td><span className="id-chip">{c.restaurant?.name || 'All / Unassigned'}</span></td>
                     <td>{c.phone}</td>
-                    <td><span className="count-pill">{c.totalOrders}</span></td>
+                    <td><span className="count-pill">{c.totalOrders}</span> <span className="loyalty-badge">{c.totalOrders >= 5 ? 'VIP' : c.totalOrders >= 2 ? 'Regular' : 'New'}</span></td>
                     <td>
                       <span className={`status-pill ${c.status}`}>
                         {c.status === 'active' ? 'Active' : 'Inactive'}
@@ -218,6 +256,17 @@ export default function Customers({ restaurants = [], onViewCustomer, onNotify }
                 ))}
               </tbody>
             </table>
+            <div className="pagination-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px' }}>
+              <span>Page {page} of {totalPages} ({filtered.length} customers)</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn-table-view" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  Prev
+                </button>
+                <button type="button" className="btn-table-view" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                  Next
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Package, Clock, ChefHat, CheckCircle2 } from 'lucide-react';
 import api from './api';
 import './orders.css';
 
@@ -7,6 +8,9 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
   const [customers, setCustomers] = useState([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, preparing: 0, completed: 0, cancelled: 0 });
   const [loading, setLoading] = useState(true);
+  const [kdsMode, setKdsMode] = useState(false);
+  const [livePolling, setLivePolling] = useState(true);
+  const prevOrderCountRef = React.useRef(null);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -42,6 +46,36 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!livePolling) return;
+    const timer = setInterval(async () => {
+      try {
+        const ordRes = await api.get('/orders');
+        const nextOrders = ordRes.data.orders || [];
+        if (prevOrderCountRef.current !== null && nextOrders.length > prevOrderCountRef.current) {
+          onNotify?.('New order arrived!', 'success');
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.35);
+          } catch {}
+        }
+        prevOrderCountRef.current = nextOrders.length;
+        setOrders(nextOrders);
+        if (ordRes.data.summary) setSummary(ordRes.data.summary);
+      } catch {}
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [livePolling]);
 
   const restaurantFoods = useMemo(() => {
     if (!restaurantId) return [];
@@ -137,7 +171,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
 
       <div className="kpi-grid">
         <div className="kpi-card kpi-purple">
-          <div className="kpi-icon">📦</div>
+          <div className="kpi-icon"><Package size={20} /></div>
           <div>
             <span className="kpi-label">Total Orders</span>
             <strong className="kpi-value">{summary.total}</strong>
@@ -145,7 +179,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
           </div>
         </div>
         <div className="kpi-card kpi-peach">
-          <div className="kpi-icon">⏳</div>
+          <div className="kpi-icon"><Clock size={20} /></div>
           <div>
             <span className="kpi-label">Pending Orders</span>
             <strong className="kpi-value">{summary.pending}</strong>
@@ -153,7 +187,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
           </div>
         </div>
         <div className="kpi-card kpi-pink">
-          <div className="kpi-icon">🍳</div>
+          <div className="kpi-icon"><ChefHat size={20} /></div>
           <div>
             <span className="kpi-label">Preparing</span>
             <strong className="kpi-value">{summary.preparing}</strong>
@@ -161,7 +195,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
           </div>
         </div>
         <div className="kpi-card kpi-mint">
-          <div className="kpi-icon">✅</div>
+          <div className="kpi-icon"><CheckCircle2 size={20} /></div>
           <div>
             <span className="kpi-label">Completed</span>
             <strong className="kpi-value">{summary.completed}</strong>
@@ -197,11 +231,97 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
               value={dateFilter}
               onChange={(e) => { setDateFilter(e.target.value); setPage(1); }}
             />
+            <button
+              type="button"
+              className="btn-table-view"
+              onClick={() => setKdsMode((v) => !v)}
+            >
+              {kdsMode ? 'Table View' : 'KDS Board'}
+            </button>
+            <button
+              type="button"
+              className="btn-table-view"
+              onClick={() => setLivePolling((v) => !v)}
+              title="Toggle 15s live order polling"
+            >
+              {livePolling ? '● Live (15s)' : '○ Paused'}
+            </button>
+            <button
+              type="button"
+              className="btn-table-view"
+              onClick={() => {
+                const rows = [
+                  ['Order ID', 'Customer', 'Restaurant', 'Items', 'Total', 'Status'],
+                  ...filtered.map((o) => [
+                    o.orderId,
+                    o.customer?.name || '',
+                    o.restaurant?.name || '',
+                    o.items?.length || 0,
+                    o.totalAmount,
+                    o.status,
+                  ]),
+                ];
+                const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'orders-export.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Export CSV
+            </button>
           </div>
         </div>
 
         {loading ? (
-          <div className="empty-state">Loading orders…</div>
+          <div className="skeleton-grid">
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+          </div>
+        ) : kdsMode ? (
+          <div className="kds-grid">
+            {['Pending', 'Preparing', 'Completed'].map((colStatus) => {
+              const colOrders = filtered.filter((o) => o.status === colStatus);
+              const nextStatus = colStatus === 'Pending' ? 'Preparing' : colStatus === 'Preparing' ? 'Completed' : null;
+              return (
+                <div className="kds-col" key={colStatus}>
+                  <h3><span>{colStatus}</span><span>{colOrders.length}</span></h3>
+                  {colOrders.map((ord) => (
+                    <div className="kds-card" key={ord._id}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <strong>#{ord.orderId}</strong>
+                        <span>₹{ord.totalAmount}</span>
+                      </div>
+                      <small>{ord.customer?.name || 'Guest'} • {ord.restaurant?.name || 'Main'}</small>
+                      {nextStatus && (
+                        <button
+                          type="button"
+                          className="btn-table-view"
+                          onClick={async () => {
+                            try {
+                              await api.patch(`/orders/${ord._id}/status`, { status: nextStatus });
+                              setOrders((prev) => prev.map((x) => (x._id === ord._id ? { ...x, status: nextStatus } : x)));
+                              onNotify?.(`Order #${ord.orderId} moved to ${nextStatus}`, 'success');
+                            } catch {
+                              onNotify?.('Could not update order status.', 'error');
+                            }
+                          }}
+                        >
+                          Move to {nextStatus} →
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {colOrders.length === 0 && <small>No {colStatus.toLowerCase()} orders</small>}
+                </div>
+              );
+            })}
+          </div>
         ) : paginated.length === 0 ? (
           <div className="empty-state">No orders found.</div>
         ) : (

@@ -31,6 +31,8 @@ app.use("/api/restaurants", require("./routes/restaurants"));
 app.use("/api/foods", require("./routes/foods"));
 app.use("/api/customers", require("./routes/customers"));
 app.use("/api/orders", require("./routes/orders"));
+app.use("/api/reservations", require("./routes/reservations"));
+app.use("/api/roles", require("./routes/roles"));
 
 app.use((err, _req, res, _next) => {
   console.error(err);

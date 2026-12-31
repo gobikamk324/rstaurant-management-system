@@ -33,6 +33,22 @@ const userSchema = new mongoose.Schema(
       default: "staff"
     },
 
+    assignedRestaurant: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Restaurant",
+      default: null
+    },
+
+    additionalPermissions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {}
+    },
+
+    deniedPermissions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {}
+    },
+
     isActive: {
       type: Boolean,
       default: true

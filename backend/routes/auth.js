@@ -393,4 +393,68 @@ router.patch("/users/:id/role", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+// Admin: create a new staff/manager/cashier/admin user
+router.post("/users", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { name, email, password, role = "staff", assignedRestaurant = null } = req.body || {};
+    if (!name || !email || !password || password.length < 8) {
+      return res.status(400).json({ message: "Name, email, and password (min 8 chars) are required." });
+    }
+    const allowed = ["admin", "manager", "staff", "cashier"];
+    if (!allowed.includes(role)) {
+      return res.status(400).json({ message: "Invalid role." });
+    }
+    const exists = await User.findOne({ email: email.toLowerCase().trim() });
+    if (exists) {
+      return res.status(409).json({ message: "An account with this email already exists." });
+    }
+    const hash = await bcrypt.hash(password, 12);
+    const created = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      password: hash,
+      role,
+      assignedRestaurant: assignedRestaurant || null,
+    });
+    res.status(201).json({
+      user: { _id: created._id, name: created.name, email: created.email, role: created.role, isActive: created.isActive },
+      message: `${role} account created successfully.`,
+    });
+  } catch {
+    res.status(500).json({ message: "Could not create user." });
+  }
+});
+
+// Admin: activate/deactivate user
+router.patch("/users/:id/status", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    if (String(req.params.id) === String(req.user._id)) {
+      return res.status(400).json({ message: "You cannot deactivate your own account." });
+    }
+    const updated = await User.findByIdAndUpdate(
+      req.params.id,
+      { isActive: Boolean(req.body?.isActive) },
+      { new: true, select: "name email role isActive lastLogin" }
+    );
+    if (!updated) return res.status(404).json({ message: "User not found." });
+    res.json({ user: updated, message: `Account ${updated.isActive ? "activated" : "deactivated"}.` });
+  } catch {
+    res.status(500).json({ message: "Could not update user status." });
+  }
+});
+
+// Admin: delete user
+router.delete("/users/:id", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    if (String(req.params.id) === String(req.user._id)) {
+      return res.status(400).json({ message: "You cannot delete your own account." });
+    }
+    const deleted = await User.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "User not found." });
+    res.json({ message: "User account deleted." });
+  } catch {
+    res.status(500).json({ message: "Could not delete user." });
+  }
+});
+
 module.exports = router;
