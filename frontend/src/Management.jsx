@@ -1010,6 +1010,13 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                         style={{ display: 'none' }}
                         onChange={(event) => setImage(event.target.files[0] || null)}
                       />
+                      {image && (
+                        <img
+                          src={URL.createObjectURL(image)}
+                          alt="Food preview"
+                          style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, marginBottom: 6, border: '1px solid rgba(20, 184, 166, 0.45)' }}
+                        />
+                      )}
                       <strong>{image ? image.name : 'Drag & drop food image here, or click to browse'}</strong>
                       <span>{image ? `${(image.size / 1024).toFixed(1)} KB` : 'Supports JPG, PNG, WEBP'}</span>
                     </div>
