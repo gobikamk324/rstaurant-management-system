@@ -10,6 +10,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [restaurantFilter, setRestaurantFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const pageSize = 8;
@@ -62,6 +63,10 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+      if (restaurantFilter !== 'all') {
+        const oid = String(o.restaurant?._id || o.restaurant || '');
+        if (oid !== String(restaurantFilter)) return false;
+      }
       if (dateFilter) {
         const d = new Date(o.createdAt).toISOString().slice(0, 10);
         if (d !== dateFilter) return false;
@@ -73,7 +78,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
         (o.restaurant?.name || '').toLowerCase().includes(q)
       );
     });
-  }, [orders, search, statusFilter, dateFilter]);
+  }, [orders, search, statusFilter, restaurantFilter, dateFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -174,6 +179,12 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
           <div className="toolbar-filters">
+            <select value={restaurantFilter} onChange={(e) => { setRestaurantFilter(e.target.value); setPage(1); }}>
+              <option value="all">All Restaurants</option>
+              {restaurants.map((r) => (
+                <option key={r._id} value={r._id}>{r.name}</option>
+              ))}
+            </select>
             <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
               <option value="all">All Statuses</option>
               <option value="Pending">Pending</option>
@@ -213,7 +224,7 @@ export default function Orders({ restaurants = [], foods = [], onViewOrder, onNo
                     <tr key={ord._id}>
                       <td><span className="id-chip">{ord.orderId}</span></td>
                       <td><strong>{ord.customer?.name || '—'}</strong></td>
-                      <td>{ord.restaurant?.name || '—'}</td>
+                      <td><span className="id-chip">{ord.restaurant?.name || '—'}</span></td>
                       <td><span className="count-pill">{ord.items?.length || 0}</span></td>
                       <td><strong>₹{ord.totalAmount}</strong></td>
                       <td>

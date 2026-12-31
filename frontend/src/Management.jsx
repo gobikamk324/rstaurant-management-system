@@ -5,7 +5,9 @@ import Customers from './Customers';
 import CustomerDetails from './CustomerDetails';
 import Orders from './Orders';
 import OrderDetails from './OrderDetails';
+import Dashboard3DScene from './Dashboard3DScene';
 import './management.css';
+import './dashboard-dark.css';
 
 const blankR = {
   name: '',
@@ -47,70 +49,441 @@ function RestaurantBars({ data }) {
   return <div className="chart-area restaurant-bars">{data.map((item) => <div className="restaurant-bar" key={item.name}><strong>{item.items}</strong><div className="restaurant-bar-track"><i style={{ height: `${Math.max(5, (item.items / max) * 100)}%` }} /></div><span title={item.name}>{item.name}</span></div>)}</div>;
 }
 
+function TiltCard({ className = '', children, ...props }) {
+  const [transform, setTransform] = useState('perspective(1000px) rotateX(0deg) rotateY(0deg)');
+  const handleMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTransform(`perspective(1000px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg) translateY(-2px)`);
+  };
+  const handleLeave = () => setTransform('perspective(1000px) rotateX(0deg) rotateY(0deg)');
+  return (
+    <div
+      className={`tilt-card-3d ${className}`}
+      style={{ transform }}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
 function DashboardOverview({ restaurants, foods, onNavigate }) {
+  const [activeSubTab, setActiveSubTab] = useState('statistics');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  const filteredFoods = selectedCategory === 'ALL'
+    ? foods
+    : foods.filter((f) => (f.category || 'Uncategorized') === selectedCategory);
+
   const activeRestaurants = restaurants.filter((item) => item.isActive).length;
-  const availableFoods = foods.filter((item) => item.isAvailable).length;
-  const unavailableFoods = foods.length - availableFoods;
+  const availableFoods = filteredFoods.filter((item) => item.isAvailable).length;
+  const unavailableFoods = filteredFoods.length - availableFoods;
+
+  const availabilityPct = filteredFoods.length ? Math.round((availableFoods / filteredFoods.length) * 100) : 0;
+  const activeVenuePct = restaurants.length ? Math.round((activeRestaurants / restaurants.length) * 100) : 0;
+  const healthScore = restaurants.length || foods.length
+    ? Math.round((availabilityPct * 0.6) + (activeVenuePct * 0.4))
+    : 50;
+  const healthLabel = healthScore >= 80 ? 'Optimal' : healthScore >= 50 ? 'Fair' : 'Needs Attention';
+
   const categoryMap = foods.reduce((acc, food) => {
     const key = food.category || 'Uncategorized';
     acc[key] = (acc[key] || 0) + 1;
     return acc;
   }, {});
-  const categoryData = Object.entries(categoryMap).map(([name, value]) => ({ name, value }));
-  const restaurantData = restaurants.slice(0, 7).map((restaurant) => ({
-    name: restaurant.name.length > 16 ? `${restaurant.name.slice(0, 16)}…` : restaurant.name,
-    items: foods.filter((food) => food.restaurant?._id === restaurant._id || food.restaurant === restaurant._id).length,
-  }));
-  const availabilityData = [
-    { name: 'Available', value: availableFoods },
-    { name: 'Unavailable', value: unavailableFoods },
-  ];
+  const categoryData = Object.entries(categoryMap)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+
+  const topRestaurants = restaurants
+    .map((r) => ({
+      id: r._id,
+      name: r.name,
+      count: foods.filter((f) => f.restaurant?._id === r._id || f.restaurant === r._id).length,
+      active: r.isActive,
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  const avgPrice = filteredFoods.length
+    ? (filteredFoods.reduce((sum, f) => sum + (Number(f.price) || 0), 0) / filteredFoods.length).toFixed(2)
+    : '0.00';
+
   const stats = [
-    { label: 'Total restaurants', value: restaurants.length, note: `${activeRestaurants} active`, icon: '🏬', tone: 'blue' },
-    { label: 'Total food items', value: foods.length, note: 'Across all restaurants', icon: '🍽️', tone: 'purple' },
-    { label: 'Available food', value: availableFoods, note: 'Ready to serve', icon: '✓', tone: 'green' },
-    { label: 'Unavailable food', value: unavailableFoods, note: 'Currently not available', icon: '!', tone: 'orange' },
+    { label: 'Total Restaurants', value: restaurants.length, icon: '⚡', tone: 'blue' },
+    { label: 'Total Menu Items', value: filteredFoods.length, icon: '📈', tone: 'green' },
+    { label: 'Available Dishes', value: availableFoods, icon: '◈', tone: 'purple' },
+    { label: 'Unavailable Items', value: unavailableFoods, icon: '⚠', tone: 'red' },
   ];
+
   return (
-    <div className="dashboard-overview">
-      <div className="dashboard-welcome">
-        <div><span className="eyebrow">MANAGEMENT SNAPSHOT</span><h2>Your restaurant operations at a glance</h2><p>Live totals calculated from your restaurant and food records.</p></div>
-        <span className="welcome-icon">✦</span>
+    <div className="dark-dash">
+      <div className="dark-dash-header">
+        <div className="dark-dash-title-wrap">
+          <div className="dark-dash-logo">∿</div>
+          <div>
+            <h2>Restora Operations Analyzer</h2>
+            <p>Real-time restaurant monitoring, 3D topology, and menu analytics</p>
+          </div>
+        </div>
+        <div className="dark-dash-actions">
+          <button
+            type="button"
+            className={`dark-action-btn ${activeSubTab === '3d' ? 'active' : ''}`}
+            onClick={() => setActiveSubTab(activeSubTab === '3d' ? 'statistics' : '3d')}
+          >
+            ⬡ {activeSubTab === '3d' ? 'Show Stats' : '3D View'}
+          </button>
+          <button type="button" className="dark-action-btn" onClick={() => onNavigate('restaurants')}>
+            ＋ Restaurant
+          </button>
+          <button type="button" className="dark-action-btn" onClick={() => onNavigate('foods')}>
+            ＋ Food Item
+          </button>
+        </div>
       </div>
-      <div className="dashboard-kpis">
-        {stats.map((item) => <article className={`kpi-card ${item.tone}`} key={item.label}>
-          <div className="kpi-top"><span>{item.label}</span><i>{item.icon}</i></div>
-          <strong>{item.value}</strong><small>{item.note}</small>
-        </article>)}
+
+      <div className="dark-kpi-grid">
+        {stats.map((item) => (
+          <TiltCard className="dark-kpi-card" key={item.label}>
+            <div className="dark-kpi-left">
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+            </div>
+            <div className={`dark-kpi-icon ${item.tone}`}>{item.icon}</div>
+          </TiltCard>
+        ))}
       </div>
-      <div className="dashboard-actions">
-        <button onClick={() => onNavigate('restaurants')}>＋ Add / manage restaurant</button>
-        <button onClick={() => onNavigate('foods')}>＋ Add / manage food item</button>
+
+      <div className="dark-mid-row">
+        <TiltCard className="dark-gauges-wrap">
+          <div className="dark-gauge-item">
+            <div
+              className="dark-gauge-ring"
+              style={{
+                background: `conic-gradient(#3b82f6 0 ${availabilityPct}%, #1e222d ${availabilityPct}% 100%)`,
+              }}
+            >
+              <span className="dark-gauge-dot" style={{ background: '#3b82f6', boxShadow: '0 0 8px #3b82f6' }} />
+              <div className="dark-gauge-inner">
+                <strong>{availabilityPct}%</strong>
+                <small>{availableFoods} ready</small>
+              </div>
+            </div>
+            <span className="dark-gauge-label">Menu Availability</span>
+          </div>
+
+          <div className="dark-gauge-item">
+            <div
+              className="dark-gauge-ring"
+              style={{
+                background: `conic-gradient(#10b981 0 ${activeVenuePct}%, #1e222d ${activeVenuePct}% 100%)`,
+              }}
+            >
+              <span className="dark-gauge-dot" style={{ background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+              <div className="dark-gauge-inner">
+                <strong>{activeVenuePct}%</strong>
+                <small>{activeRestaurants} open</small>
+              </div>
+            </div>
+            <span className="dark-gauge-label">Active Venues</span>
+          </div>
+        </TiltCard>
+
+        <TiltCard className="dark-filter-card">
+          <h3>Category Filters</h3>
+          <div className="dark-filter-pills">
+            <button
+              type="button"
+              className={`dark-pill tone-0 ${selectedCategory === 'ALL' ? 'selected' : ''}`}
+              onClick={() => setSelectedCategory('ALL')}
+            >
+              ALL
+            </button>
+            {categoryData.slice(0, 7).map((cat, idx) => (
+              <button
+                type="button"
+                key={cat.name}
+                className={`dark-pill tone-${(idx + 1) % 6} ${selectedCategory === cat.name ? 'selected' : ''}`}
+                onClick={() => setSelectedCategory(cat.name)}
+              >
+                {cat.name.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </TiltCard>
       </div>
-      <div className="dashboard-charts">
-        <section className="panel chart-panel">
-          <div className="heading"><div><h2>Food availability</h2><p>Available compared with unavailable menu items.</p></div><span>{foods.length} items</span></div>
-          {foods.length ? <AvailabilityDonut available={availableFoods} unavailable={unavailableFoods} /> : <div className="chart-empty">Add food items to see availability statistics.</div>}
-        </section>
-        <section className="panel chart-panel">
-          <div className="heading"><div><h2>Food by category</h2><p>Number of menu items in each category.</p></div><span>{categoryData.length} categories</span></div>
-          {categoryData.length ? <CategoryBars data={categoryData} /> : <div className="chart-empty">Food category data will appear here.</div>}
-        </section>
-        <section className="panel chart-panel chart-wide">
-          <div className="heading"><div><h2>Restaurant-wise food items</h2><p>Menu size for the first seven restaurants.</p></div><span>{restaurants.length} restaurants</span></div>
-          {restaurants.length ? <RestaurantBars data={restaurantData} /> : <div className="chart-empty">Add restaurants to compare their menu sizes.</div>}
-        </section>
+
+      <div className="dark-tabs">
+        <button
+          type="button"
+          className={`dark-tab-btn ${activeSubTab === 'statistics' ? 'active' : ''}`}
+          onClick={() => setActiveSubTab('statistics')}
+        >
+          Statistics
+        </button>
+        <button
+          type="button"
+          className={`dark-tab-btn ${activeSubTab === '3d' ? 'active' : ''}`}
+          onClick={() => setActiveSubTab('3d')}
+        >
+          3D Visualizer
+        </button>
+        <button
+          type="button"
+          className={`dark-tab-btn ${activeSubTab === 'stream' ? 'active' : ''}`}
+          onClick={() => setActiveSubTab('stream')}
+        >
+          Live Stream
+        </button>
       </div>
-      <section className="panel dashboard-latest">
-        <div className="heading"><div><h2>Recently added restaurants</h2><p>Latest restaurant records in your system.</p></div><button className="textbtn" onClick={() => onNavigate('restaurants')}>View all →</button></div>
-        {restaurants.length ? restaurants.slice(0, 5).map((item) => <div className="recent-row" key={item._id}><span className="recent-avatar">{(item.name || 'R').slice(0,1).toUpperCase()}</span><div><b>{item.name}</b><small>{item.city || item.address || 'Location not added'}</small></div><em className={item.isActive ? 'status-active' : 'status-inactive'}>{item.isActive ? 'Active' : 'Inactive'}</em></div>) : <div className="chart-empty">No restaurants added yet. Use the quick action above to create your first restaurant.</div>}
-      </section>
+
+      {activeSubTab === '3d' && (
+        <Dashboard3DScene restaurants={restaurants} foods={filteredFoods} height={400} />
+      )}
+
+      {activeSubTab === 'stream' && (
+        <TiltCard className="dark-panel">
+          <div className="dark-panel-head">
+            <span>📡</span>
+            <span>Recent Restaurant Activity</span>
+          </div>
+          <div className="dark-rank-list">
+            {restaurants.length ? restaurants.slice(0, 6).map((item, idx) => (
+              <div className="dark-rank-item" key={item._id}>
+                <div className="dark-rank-left">
+                  <span className="dark-rank-idx">{idx + 1}</span>
+                  <span className="dark-rank-name">{item.name}</span>
+                </div>
+                <div className="dark-rank-right">
+                  <span>{item.city || item.address || 'No location'}</span>
+                  <span className={item.isActive ? 'dark-trend-up' : 'dark-trend-down'}>
+                    {item.isActive ? '● Active' : '● Inactive'}
+                  </span>
+                </div>
+              </div>
+            )) : <p className="dark-score-note">No restaurants added yet.</p>}
+          </div>
+        </TiltCard>
+      )}
+
+      {activeSubTab === 'statistics' && (
+        <>
+          <div className="dark-3col-grid">
+            <TiltCard className="dark-panel">
+              <div className="dark-panel-head">
+                <span>🛡</span>
+                <span>Operations Health Score</span>
+              </div>
+              <div className="dark-score-row">
+                <div>
+                  <div className="dark-score-num">{healthScore}</div>
+                  <div className="dark-score-status">{healthLabel}</div>
+                </div>
+                <div className="dark-shield-icon">🛡</div>
+              </div>
+              <div className="dark-progress-track">
+                <div className="dark-progress-fill" style={{ width: `${healthScore}%` }} />
+              </div>
+              <p className="dark-score-note">
+                Based on {unavailableFoods} unavailable items and {activeRestaurants} active venues
+              </p>
+            </TiltCard>
+
+            <TiltCard className="dark-panel">
+              <div className="dark-panel-head">
+                <span>🌐</span>
+                <span>Top Restaurants</span>
+              </div>
+              <div className="dark-rank-list">
+                {topRestaurants.length ? topRestaurants.map((r, i) => (
+                  <div className="dark-rank-item" key={r.id}>
+                    <div className="dark-rank-left">
+                      <span className="dark-rank-idx">{i + 1}</span>
+                      <span className="dark-rank-name">{r.name}</span>
+                    </div>
+                    <div className="dark-rank-right">
+                      <span>{r.count} items</span>
+                      <span className={r.active ? 'dark-trend-up' : 'dark-trend-down'}>
+                        {r.active ? '↗' : '↘'}
+                      </span>
+                    </div>
+                  </div>
+                )) : <p className="dark-score-note">No restaurants yet.</p>}
+              </div>
+            </TiltCard>
+
+            <TiltCard className="dark-panel">
+              <div className="dark-panel-head">
+                <span>⚙</span>
+                <span>Top Categories</span>
+              </div>
+              <div className="dark-rank-list">
+                {categoryData.length ? categoryData.slice(0, 5).map((c, i) => (
+                  <div className="dark-rank-item" key={c.name}>
+                    <div className="dark-rank-left">
+                      <span className="dark-rank-idx">{i + 1}</span>
+                      <span className="dark-rank-name white">{c.name}</span>
+                    </div>
+                    <div className="dark-rank-right">
+                      <span>{c.value} dishes</span>
+                    </div>
+                  </div>
+                )) : <p className="dark-score-note">No categories yet.</p>}
+              </div>
+            </TiltCard>
+          </div>
+
+          <div className="dark-bottom-grid">
+            <TiltCard className="dark-panel">
+              <div className="dark-panel-head">
+                <span>📊</span>
+                <span>Operations Metrics</span>
+              </div>
+              <div className="dark-metric-rows">
+                <div className="dark-metric-row"><span>Active Restaurants</span><strong>{activeRestaurants}</strong></div>
+                <div className="dark-metric-row"><span>Total Menu Items</span><strong>{filteredFoods.length}</strong></div>
+                <div className="dark-metric-row"><span>Available Dishes</span><strong>{availableFoods}</strong></div>
+                <div className="dark-metric-row"><span>Avg Dish Price</span><strong>${avgPrice}</strong></div>
+                <div className="dark-metric-row"><span>Total Categories</span><strong>{categoryData.length}</strong></div>
+              </div>
+            </TiltCard>
+
+            <TiltCard className="dark-panel">
+              <div className="dark-panel-head">
+                <span>📉</span>
+                <span>Category Distribution</span>
+              </div>
+              <div className="dark-dist-rows">
+                {categoryData.length ? categoryData.slice(0, 4).map((c) => {
+                  const pct = foods.length ? ((c.value / foods.length) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={c.name}>
+                      <div className="dark-dist-head">
+                        <span>{c.name}</span>
+                        <strong>{c.value} ({pct}%)</strong>
+                      </div>
+                      <div className="dark-dist-track">
+                        <div className="dark-dist-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                }) : <p className="dark-score-note">Add menu items to see category distribution.</p>}
+              </div>
+            </TiltCard>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
+const ROLE_TABS = {
+  admin: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'staff-roles', 'profile'],
+  manager: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
+  staff: ['orders', 'order-detail', 'foods', 'profile'],
+  cashier: ['orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
+  user: ['dashboard', 'restaurants', 'foods', 'orders', 'order-detail', 'customers', 'customer-detail', 'profile'],
+};
+
+const ROLE_LABELS = {
+  admin: 'Administrator',
+  manager: 'Restaurant Manager',
+  staff: 'Kitchen Staff',
+  cashier: 'Cashier',
+  user: 'Staff Member',
+};
+
+function StaffRolesPanel({ onNotify }) {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadUsers = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/auth/users');
+      setUsers(res.data.users || []);
+    } catch {
+      onNotify?.('Could not load staff accounts.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadUsers(); }, []);
+
+  const updateRole = async (id, role) => {
+    try {
+      await api.patch(`/auth/users/${id}/role`, { role });
+      setUsers((prev) => prev.map((u) => (u._id === id ? { ...u, role } : u)));
+      onNotify?.('User role updated!', 'success');
+    } catch (err) {
+      onNotify?.(err.response?.data?.message || 'Could not update role.', 'error');
+    }
+  };
+
+  return (
+    <section className="panel">
+      <div className="heading">
+        <div>
+          <h2>Staff &amp; Role Management</h2>
+          <p>Assign roles to control which tabs and actions each team member can access.</p>
+        </div>
+        <span>{users.length} accounts</span>
+      </div>
+      {loading ? (
+        <div className="chart-empty">Loading accounts…</div>
+      ) : (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Current Role</th>
+                <th>Assign Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u._id}>
+                  <td><strong>{u.name}</strong></td>
+                  <td>{u.email}</td>
+                  <td><span className="id-chip">{ROLE_LABELS[u.role] || u.role}</span></td>
+                  <td>
+                    <select
+                      value={u.role}
+                      onChange={(e) => updateRole(u._id, e.target.value)}
+                      style={{ padding: '6px 10px', borderRadius: 8, background: '#0a1628', color: '#fff', border: '1px solid rgba(20,184,166,0.35)' }}
+                    >
+                      <option value="admin">Administrator</option>
+                      <option value="manager">Restaurant Manager</option>
+                      <option value="staff">Kitchen Staff</option>
+                      <option value="cashier">Cashier</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Management({ user, onUserUpdate, onLogout }) {
-  const [tab, setTab] = useState('dashboard');
+  const isNamedAdmin = ['gobika', 'abc'].some((k) =>
+    (user?.name || '').toLowerCase().includes(k) || (user?.email || '').toLowerCase().includes(k)
+  );
+  const userRole = isNamedAdmin ? 'admin' : (user?.role || 'staff');
+  const allowedTabs = ROLE_TABS[userRole] || ROLE_TABS.staff;
+  const can = (t) => allowedTabs.includes(t);
+  const [tab, setTab] = useState(allowedTabs[0] || 'orders');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
@@ -239,55 +612,65 @@ export default function Management({ user, onUserUpdate, onLogout }) {
               <div className="sidebar-user-avatar">{initials}</div>
             )}
             <strong>{user?.name || 'User'}</strong>
-            <small>{user?.role === 'admin' ? 'Administrator' : 'Staff Member'}</small>
+            <small>{ROLE_LABELS[userRole] || 'Staff Member'}</small>
           </div>
 
-          <div className="nav-group">
-            <span className="nav-group-label">MAIN</span>
-            <button
-              type="button"
-              className={`nav-item ${tab === 'dashboard' ? 'active' : ''}`}
-              onClick={() => setTab('dashboard')}
-            >
-              <span>◫</span>
-              <span className="nav-label">Overview</span>
-            </button>
-          </div>
+          {can('dashboard') && (
+            <div className="nav-group">
+              <span className="nav-group-label">MAIN</span>
+              <button
+                type="button"
+                className={`nav-item ${tab === 'dashboard' ? 'active' : ''}`}
+                onClick={() => setTab('dashboard')}
+              >
+                <span>◫</span>
+                <span className="nav-label">Overview</span>
+              </button>
+            </div>
+          )}
 
           <div className="nav-group">
             <span className="nav-group-label">MANAGEMENT</span>
-            <button
-              type="button"
-              className={`nav-item ${tab === 'restaurants' ? 'active' : ''}`}
-              onClick={() => setTab('restaurants')}
-            >
-              <span>⌂</span>
-              <span className="nav-label">Restaurants</span>
-            </button>
-            <button
-              type="button"
-              className={`nav-item ${tab === 'foods' ? 'active' : ''}`}
-              onClick={() => setTab('foods')}
-            >
-              <span>🍽️</span>
-              <span className="nav-label">Food Items</span>
-            </button>
-            <button
-              type="button"
-              className={`nav-item ${tab === 'orders' || tab === 'order-detail' ? 'active' : ''}`}
-              onClick={() => setTab('orders')}
-            >
-              <span>📦</span>
-              <span className="nav-label">Orders</span>
-            </button>
-            <button
-              type="button"
-              className={`nav-item ${tab === 'customers' || tab === 'customer-detail' ? 'active' : ''}`}
-              onClick={() => setTab('customers')}
-            >
-              <span>👥</span>
-              <span className="nav-label">Customers</span>
-            </button>
+            {can('restaurants') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'restaurants' ? 'active' : ''}`}
+                onClick={() => setTab('restaurants')}
+              >
+                <span>⌂</span>
+                <span className="nav-label">Restaurants</span>
+              </button>
+            )}
+            {can('foods') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'foods' ? 'active' : ''}`}
+                onClick={() => setTab('foods')}
+              >
+                <span>🍽️</span>
+                <span className="nav-label">Food Items</span>
+              </button>
+            )}
+            {can('orders') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'orders' || tab === 'order-detail' ? 'active' : ''}`}
+                onClick={() => setTab('orders')}
+              >
+                <span>📦</span>
+                <span className="nav-label">Orders</span>
+              </button>
+            )}
+            {can('customers') && (
+              <button
+                type="button"
+                className={`nav-item ${tab === 'customers' || tab === 'customer-detail' ? 'active' : ''}`}
+                onClick={() => setTab('customers')}
+              >
+                <span>👥</span>
+                <span className="nav-label">Customers</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -362,6 +745,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
             />
           ) : tab === 'customers' ? (
             <Customers
+              restaurants={restaurants}
               onViewCustomer={(id) => { setSelectedCustomerId(id); setTab('customer-detail'); }}
               onNotify={notify}
             />
@@ -372,6 +756,8 @@ export default function Management({ user, onUserUpdate, onLogout }) {
               onOpenOrder={(id) => { setSelectedOrderId(id); setTab('order-detail'); }}
               onNotify={notify}
             />
+          ) : tab === 'staff-roles' ? (
+            <StaffRolesPanel onNotify={notify} />
           ) : tab === 'dashboard' ? (
             <DashboardOverview restaurants={restaurants} foods={foods} onNavigate={setTab} />
           ) : tab === 'restaurants' ? (

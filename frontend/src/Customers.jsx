@@ -4,7 +4,7 @@ import './customers.css';
 
 const emptyForm = { name: '', phone: '', email: '', address: '', status: 'active' };
 
-export default function Customers({ onViewCustomer, onNotify }) {
+export default function Customers({ restaurants = [], onViewCustomer, onNotify }) {
   const [customers, setCustomers] = useState([]);
   const [summary, setSummary] = useState({
     totalCustomers: 0,
@@ -15,6 +15,7 @@ export default function Customers({ onViewCustomer, onNotify }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activityFilter, setActivityFilter] = useState('all');
+  const [restaurantFilter, setRestaurantFilter] = useState('all');
   const [sortOrders, setSortOrders] = useState('desc');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -45,6 +46,10 @@ export default function Customers({ onViewCustomer, onNotify }) {
         if (activityFilter === 'active' && c.status !== 'active') return false;
         if (activityFilter === 'inactive' && c.status !== 'inactive') return false;
         if (activityFilter === 'repeat' && c.totalOrders < 2) return false;
+        if (restaurantFilter !== 'all') {
+          const cid = String(c.restaurant?._id || c.restaurant || '');
+          if (cid !== String(restaurantFilter)) return false;
+        }
         if (!q) return true;
         return (
           c.name.toLowerCase().includes(q) ||
@@ -55,7 +60,7 @@ export default function Customers({ onViewCustomer, onNotify }) {
       .sort((a, b) =>
         sortOrders === 'desc' ? b.totalOrders - a.totalOrders : a.totalOrders - b.totalOrders
       );
-  }, [customers, search, activityFilter, sortOrders]);
+  }, [customers, search, activityFilter, restaurantFilter, sortOrders]);
 
   function openAdd() {
     setEditingId(null);
@@ -151,6 +156,12 @@ export default function Customers({ onViewCustomer, onNotify }) {
             onChange={(e) => setSearch(e.target.value)}
           />
           <div className="toolbar-filters">
+            <select value={restaurantFilter} onChange={(e) => setRestaurantFilter(e.target.value)}>
+              <option value="all">All Restaurants</option>
+              {restaurants.map((r) => (
+                <option key={r._id} value={r._id}>{r.name}</option>
+              ))}
+            </select>
             <select value={activityFilter} onChange={(e) => setActivityFilter(e.target.value)}>
               <option value="all">All Customers</option>
               <option value="active">Active Only</option>
@@ -175,6 +186,7 @@ export default function Customers({ onViewCustomer, onNotify }) {
                 <tr>
                   <th>Customer ID</th>
                   <th>Name</th>
+                  <th>Restaurant</th>
                   <th>Phone</th>
                   <th>Total Orders</th>
                   <th>Status</th>
@@ -186,6 +198,7 @@ export default function Customers({ onViewCustomer, onNotify }) {
                   <tr key={c._id}>
                     <td><span className="id-chip">{c.customerId}</span></td>
                     <td><strong>{c.name}</strong></td>
+                    <td><span className="id-chip">{c.restaurant?.name || 'All / Unassigned'}</span></td>
                     <td>{c.phone}</td>
                     <td><span className="count-pill">{c.totalOrders}</span></td>
                     <td>

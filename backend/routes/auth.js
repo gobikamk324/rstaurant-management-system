@@ -361,4 +361,36 @@ router.put("/password", requireAuth, async (req, res) => {
   }
 });
 
+// Admin: list all users for role management
+router.get("/users", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const users = await User.find({}, "name email role isActive lastLogin createdAt").sort({ createdAt: -1 });
+    res.json({ users });
+  } catch {
+    res.status(500).json({ message: "Could not load users." });
+  }
+});
+
+// Admin: update a user's role
+router.patch("/users/:id/role", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { role } = req.body || {};
+    const allowed = ["admin", "manager", "staff", "cashier", "user"];
+    if (!allowed.includes(role)) {
+      return res.status(400).json({ message: "Invalid role specified." });
+    }
+    const updated = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true, select: "name email role isActive lastLogin" }
+    );
+    if (!updated) {
+      return res.status(404).json({ message: "User not found." });
+    }
+    res.json({ user: updated, message: "Role updated successfully." });
+  } catch {
+    res.status(500).json({ message: "Could not update user role." });
+  }
+});
+
 module.exports = router;
