@@ -14,6 +14,7 @@ import {
   Boxes,
   Globe,
   LayoutDashboard,
+  Menu,
   Package,
   PieChart,
   Plus,
@@ -25,6 +26,7 @@ import {
   User,
   Users,
   UtensilsCrossed,
+  X,
   Zap,
 } from 'lucide-react';
 import './management.css';
@@ -504,8 +506,31 @@ export default function Management({ user, onUserUpdate, onLogout }) {
   const userRole = isNamedAdmin ? 'admin' : (user?.role || 'staff');
   const allowedTabs = ROLE_TABS[userRole] || ROLE_TABS.staff;
   const can = (t) => allowedTabs.includes(t);
-  const [tab, setTab] = useState(allowedTabs[0] || 'orders');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const getTabFromPath = () => {
+    const slug = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (slug && allowedTabs.includes(slug)) return slug;
+    return allowedTabs[0] || 'orders';
+  };
+
+  const [tab, setTabState] = useState(getTabFromPath);
+  const [dragActive, setDragActive] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const setTab = (nextTab) => {
+    setTabState(nextTab);
+    setMobileMenuOpen(false);
+    const targetPath = `/${nextTab}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => setTabState(getTabFromPath());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [userRole]);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -606,7 +631,7 @@ export default function Management({ user, onUserUpdate, onLogout }) {
 
   return (
     <div className="app-shell">
-      <aside className={`sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
+      <aside className={`sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-top">
           <div className="sidebar-brand">
             <div className="brand-left">
@@ -618,11 +643,11 @@ export default function Management({ user, onUserUpdate, onLogout }) {
             </div>
             <button
               type="button"
-              className="collapse-btn"
-              onClick={() => setSidebarCollapsed((v) => !v)}
-              title="Toggle sidebar"
+              className="mobile-close-btn"
+              onClick={() => setMobileMenuOpen(false)}
+              title="Close menu"
             >
-              {sidebarCollapsed ? '›' : '‹'}
+              <X size={18} />
             </button>
           </div>
 
@@ -714,6 +739,14 @@ export default function Management({ user, onUserUpdate, onLogout }) {
 
       <div className="main-area">
         <header className="topbar">
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={() => setMobileMenuOpen(true)}
+            title="Open navigation"
+          >
+            <Menu size={20} />
+          </button>
           <div className="topbar-search">
             <input
               placeholder="Quick search…"
@@ -958,12 +991,28 @@ export default function Management({ user, onUserUpdate, onLogout }) {
                   </label>
                   <label>
                     Food image (JPG/PNG/WEBP, max 5 MB)
-                    <input
-                      id="foodfile"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(event) => setImage(event.target.files[0] || null)}
-                    />
+                    <div
+                      className={`dropzone-3d ${dragActive ? 'drag-active' : ''}`}
+                      onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                      onDragLeave={() => setDragActive(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragActive(false);
+                        const file = e.dataTransfer.files?.[0];
+                        if (file) setImage(file);
+                      }}
+                      onClick={() => document.getElementById('foodfile')?.click()}
+                    >
+                      <input
+                        id="foodfile"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        style={{ display: 'none' }}
+                        onChange={(event) => setImage(event.target.files[0] || null)}
+                      />
+                      <strong>{image ? image.name : 'Drag & drop food image here, or click to browse'}</strong>
+                      <span>{image ? `${(image.size / 1024).toFixed(1)} KB` : 'Supports JPG, PNG, WEBP'}</span>
+                    </div>
                   </label>
                   <label>
                     Availability
